@@ -1,0 +1,12 @@
+# Arquivos do projeto que NÃO são publicados no site
+# (mesmo formato do .gitignore)
+.git
+.github
+.gitignore
+.assetsignore
+.wrangler
+node_modules
+wrangler.jsonc
+supabase
+*.md
+docs

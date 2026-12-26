@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  CONSTELA EVENTOS — Login
+  ------------------------------------------------------------
+  A ÚNICA página que dá para abrir sem estar logado.
+  Tem 3 formulários, mas só um aparece por vez (abas):
+    1. Entrar          (e-mail + senha)
+    2. Criar conta     (nome + e-mail + senha) → fica PENDENTE
+                        até um administrador aprovar
+    3. Esqueci a senha (envia um e-mail com um link)
+  ============================================================
+-->
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Constela Eventos — acesso ao sistema.">
+  <title>Entrar | Constela Eventos</title>
+
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- Sem comum.js: esta página não tem menu -->
+  <script src="js/vendor/supabase.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/sessao.js" defer></script>
+  <script src="js/login.js" defer></script>
+</head>
+<body class="pagina-login">
+
+  <main class="login">
+    <section class="login__cartao" aria-labelledby="login-titulo">
+
+      <!-- Marca (mesmo componente do header, versão grande) -->
+      <div class="marca login__marca" aria-hidden="true">
+        <img src="img/constela-icone.svg" alt="" class="marca__icone">
+        <span class="marca__textos">
+          <span class="marca__nome">Constela</span>
+          <span class="marca__sub">Eventos</span>
+        </span>
+      </div>
+      <h1 class="login__titulo" id="login-titulo">Sistema de Eventos</h1>
+
+      <!--
+        Mensagem geral (ex.: "aguardando aprovação").
+        role="alert": o leitor de tela lê na hora.
+      -->
+      <p class="login__mensagem" id="login-mensagem" role="alert" hidden></p>
+
+      <!--
+        ABAS: dois botões que trocam o formulário visível.
+        role="tablist"/"tab" + aria-selected contam ao leitor
+        de tela que são abas e qual está escolhida.
+      -->
+      <div class="login__abas" role="tablist" aria-label="Acesso">
+        <button type="button" role="tab" class="login__aba" id="aba-entrar"
+                aria-selected="true" aria-controls="form-entrar">Entrar</button>
+        <button type="button" role="tab" class="login__aba" id="aba-cadastro"
+                aria-selected="false" aria-controls="form-cadastro">Criar conta</button>
+      </div>
+
+      <!-- 1. ENTRAR -->
+      <form class="login__form" id="form-entrar" role="tabpanel" aria-labelledby="aba-entrar" novalidate>
+        <label for="entrar-email" class="janela__rotulo">E-mail</label>
+        <!-- autocomplete: o navegador oferece o e-mail/senha salvos -->
+        <input type="email" id="entrar-email" class="janela__campo janela__campo--normal"
+               autocomplete="email" required>
+
+        <label for="entrar-senha" class="janela__rotulo">Senha</label>
+        <input type="password" id="entrar-senha" class="janela__campo janela__campo--normal"
+               autocomplete="current-password" required>
+
+        <p class="janela__erro" id="erro-entrar" aria-live="polite"></p>
+        <button type="submit" class="botao login__botao">Entrar</button>
+        <button type="button" class="botao-texto login__link" id="link-esqueci">Esqueci minha senha</button>
+      </form>
+
+      <!-- 2. CRIAR CONTA -->
+      <form class="login__form" id="form-cadastro" role="tabpanel" aria-labelledby="aba-cadastro" novalidate hidden>
+        <label for="cadastro-nome" class="janela__rotulo">Nome completo</label>
+        <input type="text" id="cadastro-nome" class="janela__campo janela__campo--normal"
+               autocomplete="name" maxlength="80" required>
+
+        <label for="cadastro-email" class="janela__rotulo">E-mail</label>
+        <input type="email" id="cadastro-email" class="janela__campo janela__campo--normal"
+               autocomplete="email" required>
+
+        <label for="cadastro-senha" class="janela__rotulo">
+          Senha <span class="janela__opcional">(mínimo 8 caracteres)</span>
+        </label>
+        <!-- new-password: o navegador sugere uma senha forte -->
+        <input type="password" id="cadastro-senha" class="janela__campo janela__campo--normal"
+               autocomplete="new-password" minlength="8" required>
+
+        <label for="cadastro-senha2" class="janela__rotulo">Repita a senha</label>
+        <input type="password" id="cadastro-senha2" class="janela__campo janela__campo--normal"
+               autocomplete="new-password" required>
+
+        <p class="janela__dica">Depois do cadastro, um administrador precisa aprovar o seu acesso.</p>
+        <p class="janela__erro" id="erro-cadastro" aria-live="polite"></p>
+        <button type="submit" class="botao login__botao">Criar conta</button>
+      </form>
+
+      <!-- 3. ESQUECI A SENHA -->
+      <form class="login__form" id="form-esqueci" novalidate hidden>
+        <p class="janela__dica">Digite seu e-mail: enviaremos um link para criar uma senha nova.</p>
+        <label for="esqueci-email" class="janela__rotulo">E-mail</label>
+        <input type="email" id="esqueci-email" class="janela__campo janela__campo--normal"
+               autocomplete="email" required>
+        <p class="janela__erro" id="erro-esqueci" aria-live="polite"></p>
+        <button type="submit" class="botao login__botao">Enviar link</button>
+        <button type="button" class="botao-texto login__link" id="link-voltar-entrar">Voltar para o login</button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>&copy; <span id="ano-atual">2026</span> Constela Eventos. Todos os direitos reservados.</p>
+  </footer>
+</body>
+</html>

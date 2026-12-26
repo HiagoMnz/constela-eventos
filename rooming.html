@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  CONSTELA EVENTOS — Página de UMA Rooming List
+  ------------------------------------------------------------
+  Assim como evento.html, esta é uma página "modelo". O
+  endereço diz qual rooming mostrar:
+      rooming.html?evento=exemplo-0190&rooming=1734200000000
+                   ↑ id do evento     ↑ id da rooming (serviço)
+
+  O que dá para fazer aqui:
+    1. "Dados do hotel": nome, quartos contratados, datas
+       padrão, idade CHD, taxas e categorias com tarifas
+    2. Adicionar quartos (um a um ou importando do Excel)
+    3. Ver a "Prévia" com os valores e totais
+    4. Exportar em PDF (cliente, fornecedor ou sem valores)
+
+  Os scripts estão divididos por assunto:
+    js/rooming.js          → dados, cálculos, quartos e prévia
+    js/rooming-importar.js → importar vários quartos de uma vez
+    js/rooming-pdf.js      → gerar o PDF
+    js/vendor/...          → bibliotecas de terceiros (jsPDF)
+  ============================================================
+-->
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Constela Eventos — rooming list do evento.">
+  <title>Rooming List | Constela Eventos</title>
+
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+
+  <!--
+    A ORDEM IMPORTA: cada script pode usar o que os de cima
+    criaram. As bibliotecas do PDF vêm antes do nosso código.
+    (defer mantém essa ordem e espera o HTML carregar.)
+  -->
+  <!-- Banco de dados (Supabase) e login: antes de tudo -->
+  <script src="js/vendor/supabase.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/sessao.js" defer></script>
+  <script src="js/comum.js" defer></script>
+  <script src="js/dados.js" defer></script>
+  <script src="js/vendor/jspdf.umd.min.js" defer></script>
+  <script src="js/vendor/jspdf.plugin.autotable.min.js" defer></script>
+  <script src="js/juntar-rooming.js" defer></script>
+  <script src="js/rooming.js" defer></script>
+  <script src="js/rooming-importar.js" defer></script>
+  <script src="js/vendor/jszip.min.js" defer></script>
+  <script src="js/modelo-rooming-base64.js" defer></script>
+  <script src="js/rooming-modelo.js" defer></script>
+  <script src="js/rooming-pdf.js" defer></script>
+</head>
+<!-- pagina-protegida: o conteúdo só aparece depois do login (sessao.js) -->
+<body class="pagina-protegida">
+
+  <!-- HEADER: igual ao das outras páginas (comentários no index.html) -->
+  <header class="cabecalho">
+    <div class="cabecalho__esquerda">
+      <button class="menu-botao" type="button"
+              aria-label="Abrir menu de navegação"
+              aria-expanded="false"
+              aria-controls="menu-navegacao">
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+      </button>
+
+      <nav id="menu-navegacao" class="menu" aria-label="Navegação rápida">
+        <ul class="menu__lista">
+          <li><a href="index.html" class="menu__link">Página inicial</a></li>
+          <li><a href="pastas.html" class="menu__link">Eventos</a></li>
+        </ul>
+      </nav>
+
+      <a href="index.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
+        <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
+        <span class="marca__textos" aria-hidden="true">
+          <span class="marca__nome">Constela</span>
+          <span class="marca__sub">Eventos</span>
+        </span>
+      </a>
+      <a href="mailto:eventos@constela.com.br" class="cabecalho__email">
+        eventos@constela.com.br
+      </a>
+    </div>
+
+    <div class="cabecalho__direita">
+      <!-- O nome de quem entrou é colocado pelo sessao.js -->
+      <span class="cabecalho__usuario"></span>
+    </div>
+  </header>
+
+  <main class="principal">
+    <div class="conteudo">
+
+      <!-- Trilha: Página inicial › Pastas › 0190E › Rooming List -->
+      <nav class="trilha" aria-label="Você está em">
+        <ol>
+          <li><a href="index.html">Página inicial</a></li>
+          <li><a href="pastas.html">Pastas dos eventos</a></li>
+          <li><a href="pastas.html" id="trilha-evento">Evento</a></li>
+          <li aria-current="page" id="trilha-rooming">Rooming List</li>
+        </ol>
+      </nav>
+
+      <!--
+        BOTÃO VOLTAR: leva de volta aos serviços do evento
+        (Pastas, outras Rooming Lists...). O JS coloca o
+        endereço certo no href (evento.html?id=...).
+      -->
+      <a href="pastas.html" class="voltar" id="botao-voltar">
+        <svg class="voltar__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+          <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+        </svg>
+        Voltar para os serviços do evento
+      </a>
+
+      <!-- ===== TOPO: hotel e resumo ===== -->
+      <section class="evento-topo rooming-topo" aria-labelledby="rl-hotel">
+        <div>
+          <p class="evento-topo__codigo" id="rl-evento">—</p>
+          <h1 class="pagina-titulo" id="rl-hotel">Rooming List</h1>
+          <dl class="evento-topo__info">
+            <div>
+              <dt>Check-in padrão</dt>
+              <dd id="rl-checkin">—</dd>
+            </div>
+            <div>
+              <dt>Check-out padrão</dt>
+              <dd id="rl-checkout">—</dd>
+            </div>
+            <div>
+              <dt>Quartos</dt>
+              <dd id="rl-quartos">—</dd>
+            </div>
+            <div>
+              <dt>Hóspedes</dt>
+              <dd id="rl-hospedes">—</dd>
+            </div>
+            <div>
+              <dt>CHD</dt>
+              <dd id="rl-chd">—</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="rooming-topo__acoes">
+          <button type="button" class="botao botao--secundario" id="botao-configurar">
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+            </svg>
+            Dados do hotel
+          </button>
+          <button type="button" class="botao botao--secundario" id="botao-previa">
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>
+            </svg>
+            Prévia
+          </button>
+          <button type="button" class="botao" id="botao-exportar">
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+            </svg>
+            Exportar
+          </button>
+        </div>
+      </section>
+
+      <!-- ===== QUARTOS ===== -->
+      <section aria-labelledby="titulo-quartos" id="secao-quartos">
+        <div class="rooming-barra">
+          <div>
+            <h2 class="secao-titulo" id="titulo-quartos">Quartos</h2>
+            <!-- Contagem por tipo: "3 Single · 5 Duplo..." (o JS preenche) -->
+            <p class="rooming-barra__resumo" id="rl-resumo-tipos"></p>
+          </div>
+          <div class="rooming-barra__acoes">
+            <button type="button" class="botao botao--secundario" id="botao-importar">
+              <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                <path d="M19 13v6H5v-6H3v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6h-2zm-8-9.17V15h2V3.83l3.59 3.58L18 6l-6-6-6 6 1.41 1.41L11 3.83z"/>
+              </svg>
+              Importar quartos
+            </button>
+            <button type="button" class="botao" id="botao-adicionar-quarto">
+              <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+              </svg>
+              Adicionar quarto
+            </button>
+          </div>
+        </div>
+
+        <!-- <ol> = lista NUMERADA: a ordem dos quartos importa -->
+        <ol class="quartos" id="lista-quartos"></ol>
+
+        <p class="aviso-vazio" id="quartos-vazio" hidden>
+          Nenhum quarto ainda. Clique em <strong>Adicionar quarto</strong> ou
+          <strong>Importar quartos</strong> para começar.
+        </p>
+      </section>
+
+      <p class="aviso-vazio" id="rooming-nao-encontrada" hidden>
+        Rooming list não encontrada. <a href="pastas.html">Voltar para a lista de eventos</a>.
+      </p>
+    </div>
+  </main>
+
+
+  <!--
+    ==========================================================
+    JANELA 1 — DADOS DO HOTEL
+    As listas de TAXAS e CATEGORIAS começam vazias: o JS cria
+    uma linha para cada item (e mais linhas ao clicar em
+    "Adicionar taxa" / "Adicionar categoria").
+    ==========================================================
+  -->
+  <dialog class="janela janela--larga" id="janela-config" aria-labelledby="janela-config-titulo">
+    <form method="dialog" id="form-config" novalidate>
+      <h2 class="janela__titulo" id="janela-config-titulo">Dados do hotel</h2>
+
+      <!-- Grade de campos: 2 colunas no computador, 1 no celular -->
+      <div class="janela__grade">
+        <div class="janela__grade-cheia">
+          <label for="cfg-hotel" class="janela__rotulo">Nome do hotel</label>
+          <input type="text" id="cfg-hotel" class="janela__campo janela__campo--normal"
+                 required maxlength="80" autocomplete="off" placeholder="Ex.: Hotel Estrela do Mar">
+        </div>
+
+        <div>
+          <label for="cfg-quantidade" class="janela__rotulo">
+            Quantidade de quartos <span class="janela__opcional">(contratados)</span>
+          </label>
+          <!-- inputmode="numeric": no celular abre o teclado de números -->
+          <input type="number" id="cfg-quantidade" class="janela__campo janela__campo--normal"
+                 min="0" step="1" inputmode="numeric" placeholder="Ex.: 40">
+        </div>
+
+        <div>
+          <label for="cfg-chd" class="janela__rotulo">
+            Idade CHD <span class="janela__opcional">(opcional)</span>
+          </label>
+          <input type="number" id="cfg-chd" class="janela__campo janela__campo--normal"
+                 min="0" max="17" step="1" inputmode="numeric" placeholder="Ex.: 6"
+                 aria-describedby="cfg-chd-dica">
+          <p class="janela__dica" id="cfg-chd-dica">Hóspedes <strong>mais novos</strong> que esta idade são isentos.</p>
+        </div>
+
+        <div>
+          <label for="cfg-checkin" class="janela__rotulo">Check-in padrão</label>
+          <input type="date" id="cfg-checkin" class="janela__campo janela__campo--normal">
+        </div>
+
+        <div>
+          <label for="cfg-checkout" class="janela__rotulo">Check-out padrão</label>
+          <input type="date" id="cfg-checkout" class="janela__campo janela__campo--normal">
+        </div>
+      </div>
+
+      <!--
+        <fieldset> agrupa campos relacionados; <legend> é o
+        título do grupo (o leitor de tela anuncia os dois juntos).
+      -->
+      <fieldset class="grupo">
+        <legend class="grupo__titulo">Taxas</legend>
+        <p class="janela__dica">
+          Aplicadas sobre as diárias (cliente e fornecedor). O padrão é
+          <strong>porcentagem</strong>; também dá para usar um valor fixo por diária.
+        </p>
+        <ul class="taxas" id="cfg-taxas"></ul>
+        <button type="button" class="botao-texto" id="cfg-add-taxa">+ Adicionar taxa</button>
+      </fieldset>
+
+      <fieldset class="grupo">
+        <legend class="grupo__titulo">Categorias e tarifas</legend>
+        <p class="janela__dica">
+          Valor da <strong>diária por quarto</strong>, conforme a quantidade de pessoas.
+          Deixe em branco a ocupação que o hotel não oferece.
+        </p>
+        <div class="categorias" id="cfg-categorias"></div>
+        <button type="button" class="botao-texto" id="cfg-add-categoria">+ Adicionar categoria</button>
+      </fieldset>
+
+      <p class="janela__erro" id="erro-config" aria-live="polite"></p>
+
+      <div class="janela__acoes">
+        <button type="submit" value="cancelar" formnovalidate class="botao botao--secundario">Cancelar</button>
+        <button type="submit" value="salvar" class="botao">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+
+  <!--
+    ==========================================================
+    JANELA 2 — ADICIONAR / EDITAR QUARTO
+    Ao escolher o tipo (Single, Duplo...), o JS cria uma
+    "vaga" (grupo de campos) para cada hóspede.
+    ==========================================================
+  -->
+  <dialog class="janela janela--larga" id="janela-quarto" aria-labelledby="janela-quarto-titulo">
+    <form method="dialog" id="form-quarto" novalidate>
+      <h2 class="janela__titulo" id="janela-quarto-titulo">Adicionar quarto</h2>
+
+      <fieldset class="grupo grupo--sem-borda">
+        <legend class="janela__rotulo">Tipo de quarto</legend>
+        <!-- Botões de rádio: só UM pode ficar marcado (mesmo "name") -->
+        <div class="ocupacoes" id="quarto-ocupacoes"></div>
+      </fieldset>
+
+      <div class="janela__grade">
+        <div>
+          <label for="quarto-categoria" class="janela__rotulo">Categoria</label>
+          <select id="quarto-categoria" class="janela__campo janela__campo--normal"></select>
+        </div>
+
+        <div>
+          <label for="quarto-camas" class="janela__rotulo">Disposição das camas</label>
+          <!-- As opções vêm da lista DISPOSICOES_CAMAS (rooming.js) -->
+          <select id="quarto-camas" class="janela__campo janela__campo--normal"></select>
+        </div>
+
+        <div>
+          <label for="quarto-checkin" class="janela__rotulo">Check-in</label>
+          <input type="date" id="quarto-checkin" class="janela__campo janela__campo--normal">
+        </div>
+
+        <div>
+          <label for="quarto-checkout" class="janela__rotulo">Check-out</label>
+          <input type="date" id="quarto-checkout" class="janela__campo janela__campo--normal">
+        </div>
+      </div>
+      <p class="janela__dica" id="quarto-diarias"></p>
+
+      <!-- Tarifa da combinação escolhida (o JS preenche) -->
+      <div class="quarto-tarifa" id="quarto-tarifa" aria-live="polite"></div>
+
+      <fieldset class="grupo">
+        <legend class="grupo__titulo">Hóspedes</legend>
+        <div class="vagas" id="quarto-hospedes"></div>
+      </fieldset>
+
+      <label for="quarto-obs" class="janela__rotulo">
+        Observações <span class="janela__opcional">(opcional)</span>
+      </label>
+      <textarea id="quarto-obs" class="janela__campo janela__campo--normal" rows="2" maxlength="300"
+                placeholder="Ex.: early check-in autorizado, cama extra..."></textarea>
+
+      <p class="janela__erro" id="erro-quarto" aria-live="polite"></p>
+
+      <div class="janela__acoes">
+        <button type="submit" value="cancelar" formnovalidate class="botao botao--secundario">Cancelar</button>
+        <button type="submit" value="salvar" class="botao" id="botao-salvar-quarto">Salvar quarto</button>
+      </div>
+    </form>
+  </dialog>
+
+
+  <!-- ==========================================================
+       JANELA 3 — PRÉVIA
+       ========================================================== -->
+  <dialog class="janela janela--previa" id="janela-previa" aria-labelledby="janela-previa-titulo">
+    <form method="dialog">
+      <div class="previa-topo">
+        <h2 class="janela__titulo" id="janela-previa-titulo">Prévia da rooming list</h2>
+
+        <!-- Alternar entre valores do cliente e do fornecedor -->
+        <fieldset class="alternador">
+          <legend class="visualmente-oculto">Mostrar valores de</legend>
+          <label class="alternador__opcao">
+            <input type="radio" name="previa-valores" value="cliente" checked>
+            <span>Cliente</span>
+          </label>
+          <label class="alternador__opcao">
+            <input type="radio" name="previa-valores" value="fornecedor">
+            <span>Fornecedor</span>
+          </label>
+        </fieldset>
+      </div>
+
+      <!-- Todo o conteúdo da prévia é montado pelo JS -->
+      <div id="previa-conteudo"></div>
+
+      <div class="janela__acoes">
+        <button type="submit" value="fechar" class="botao botao--secundario">Fechar</button>
+        <button type="button" class="botao" id="previa-exportar">Exportar</button>
+      </div>
+    </form>
+  </dialog>
+
+
+  <!-- ==========================================================
+       JANELA 4 — EXPORTAR PDF
+       ========================================================== -->
+  <dialog class="janela" id="janela-exportar" aria-labelledby="janela-exportar-titulo">
+    <form method="dialog" id="form-exportar">
+      <h2 class="janela__titulo" id="janela-exportar-titulo">Exportar PDF</h2>
+
+      <fieldset class="grupo grupo--sem-borda">
+        <legend class="janela__rotulo">Qual versão?</legend>
+        <div class="opcoes-exportar">
+          <label class="opcao-cartao">
+            <input type="radio" name="modo-pdf" value="cliente" checked>
+            <span class="opcao-cartao__titulo">Cliente</span>
+            <span class="opcao-cartao__texto">Com os valores cobrados do cliente</span>
+          </label>
+          <label class="opcao-cartao">
+            <input type="radio" name="modo-pdf" value="fornecedor">
+            <span class="opcao-cartao__titulo">Fornecedor</span>
+            <span class="opcao-cartao__texto">Com os valores pagos ao hotel</span>
+          </label>
+          <label class="opcao-cartao">
+            <input type="radio" name="modo-pdf" value="sem">
+            <span class="opcao-cartao__titulo">Sem valores</span>
+            <span class="opcao-cartao__texto">Só quartos e hóspedes</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <p class="janela__erro" id="erro-exportar" aria-live="polite"></p>
+
+      <div class="janela__acoes">
+        <button type="submit" value="cancelar" formnovalidate class="botao botao--secundario">Cancelar</button>
+        <button type="submit" value="baixar" class="botao">Baixar PDF</button>
+      </div>
+    </form>
+  </dialog>
+
+
+  <!-- ==========================================================
+       JANELA 5 — IMPORTAR QUARTOS
+       ========================================================== -->
+  <dialog class="janela janela--larga" id="janela-importar" aria-labelledby="janela-importar-titulo">
+    <form method="dialog" id="form-importar">
+      <h2 class="janela__titulo" id="janela-importar-titulo">Importar quartos</h2>
+
+      <!--
+        A PLANILHA É SIMPLES: UMA LINHA = UM QUARTO.
+        Mostramos um exemplo em tabela para o agente ver o
+        formato antes mesmo de baixar o modelo.
+      -->
+      <p class="importar__explicacao">
+        Na planilha, <strong>cada linha é um quarto</strong>. Só a
+        <strong>Categoria</strong> e o <strong>Hóspede 1</strong> são obrigatórios —
+        o resto pode ficar em branco.
+      </p>
+
+      <div class="tabela-rolagem importar__exemplo">
+        <table class="tabela-exemplo">
+          <caption class="visualmente-oculto">Exemplo de planilha</caption>
+          <thead>
+            <tr>
+              <th scope="col">Categoria</th><th scope="col">Tipo</th><th scope="col">Camas</th>
+              <th scope="col">Hóspede 1</th><th scope="col">CPF 1</th>
+              <th scope="col">Hóspede 2</th><th scope="col">CPF 2</th>
+              <th scope="col">Hóspede 3</th><th scope="col">CPF 3</th>
+              <th scope="col">Hóspede 4</th><th scope="col">CPF 4</th>
+              <th scope="col">Check-in</th><th scope="col">Check-out</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Standard</td><td>Duplo</td><td>01 cama de casal</td><td>MARIA SILVA</td><td>111.444.777-35</td><td>JOÃO SILVA</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><td>Luxo</td><td></td><td></td><td>ANA SOUZA</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>22/02/2027</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ul class="importar__dicas">
+        <li><strong>Tipo</strong> vazio: o sistema conta os hóspedes (1 nome = Single, 2 = Duplo...).</li>
+        <li><strong>Datas</strong> vazias: usa o check-in e check-out padrão do hotel.</li>
+        <li><strong>Camas</strong>: escreva igual à lista (ex.: 02 camas de solteiro) ou deixe em branco.</li>
+        <li><strong>CPF</strong>: com ou sem pontos. Pode ficar em branco, e planilhas sem essas colunas também funcionam.</li>
+        <li>Nascimento e contatos você completa depois, no próprio quarto.</li>
+      </ul>
+
+      <button type="button" class="botao botao--secundario botao--pequeno" id="botao-modelo">
+        <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+          <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+        </svg>
+        Baixar planilha modelo (Excel)
+      </button>
+      <p class="janela__dica">
+        Ela já vem com o hotel, as datas e as categorias deste hotel. É só preencher
+        ou enviar ao cliente. Se mudar as categorias, baixe de novo.
+      </p>
+
+      <label for="importar-texto" class="janela__rotulo importar__rotulo-colar">
+        Planilha preenchida? Copie do Excel e cole aqui
+      </label>
+      <p class="janela__dica" id="importar-como-colar">
+        No Excel, na aba Rooming List, clique no triângulo do canto superior esquerdo
+        (ele seleciona tudo), aperte Ctrl+C e cole no campo abaixo com Ctrl+V.
+      </p>
+      <!-- spellcheck="false": sem sublinhado vermelho nos nomes -->
+      <textarea id="importar-texto" class="janela__campo janela__campo--normal importar__texto"
+                rows="5" spellcheck="false" aria-describedby="importar-como-colar"
+                placeholder="Clique aqui e aperte Ctrl+V"></textarea>
+
+      <p class="janela__dica">
+        Salvou como CSV?
+        <label for="importar-arquivo" class="botao-texto importar__escolher">Escolher arquivo CSV</label>
+        <input type="file" id="importar-arquivo" class="visualmente-oculto" accept=".csv,.txt,text/csv">
+        <span id="importar-nome-arquivo"></span>
+      </p>
+
+      <!-- Resultado da leitura: quantos quartos e os problemas -->
+      <div class="importar__resultado" id="importar-resultado" aria-live="polite"></div>
+
+      <div class="janela__acoes">
+        <button type="submit" value="cancelar" formnovalidate class="botao botao--secundario">Cancelar</button>
+        <button type="submit" value="importar" class="botao" id="botao-confirmar-importacao" disabled>Importar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="rodape">
+    <p>&copy; <span id="ano-atual">2026</span> Constela Eventos. Todos os direitos reservados.</p>
+  </footer>
+
+</body>
+</html>

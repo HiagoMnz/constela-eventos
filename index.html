@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  CONSTELA EVENTOS — Página Inicial
+  ------------------------------------------------------------
+  O <!DOCTYPE html> acima avisa ao navegador que este arquivo
+  usa HTML5 (a versão atual do HTML).
+
+  O atributo lang="pt-br" diz que o conteúdo está em português
+  do Brasil. Isso ajuda leitores de tela (acessibilidade),
+  tradutores automáticos e o Google (SEO).
+  ============================================================
+-->
+<html lang="pt-br">
+
+<!--
+  <head> = "cabeça" da página. Nada aqui aparece na tela;
+  são informações PARA o navegador (configurações, título,
+  arquivos de estilo etc.).
+-->
+<head>
+  <!-- Codificação de caracteres: UTF-8 permite acentos (ç, ã, é...) -->
+  <meta charset="UTF-8">
+
+  <!--
+    Viewport: faz o site se adaptar à largura do celular.
+    Sem isso, o celular mostraria a página "miniaturizada".
+  -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Descrição curta usada pelo Google nos resultados de busca -->
+  <meta name="description" content="Constela Eventos — sistema operacional de eventos.">
+
+  <!-- Texto que aparece na aba do navegador -->
+  <title>Constela Eventos</title>
+
+  <!--
+    FAVICON: o ícone pequeno que aparece na aba do navegador,
+    nos favoritos e no histórico.
+    - rel="icon"  → diz ao navegador que este arquivo é o ícone
+    - type        → o formato da imagem (PNG)
+    - href        → o caminho até o arquivo
+    O "apple-touch-icon" é usado quando alguém salva o site
+    na tela inicial do iPhone/iPad.
+  -->
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+
+  <!--
+    FONTES DA MARCA (Google Fonts)
+    - preconnect: "adianta" a conexão com o servidor das fontes,
+      para elas carregarem mais rápido.
+    - O link baixa a Fraunces (marca) e a Inter (textos).
+    - display=swap: enquanto a fonte não chega, o texto aparece
+      com uma fonte reserva (a página não fica em branco).
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+
+  <!-- Ligamos o arquivo CSS (estilos) a esta página.
+       Ele vem DEPOIS das fontes, para já poder usá-las. -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!--
+    Ligamos o JavaScript. O atributo "defer" faz o script
+    rodar só DEPOIS que todo o HTML foi carregado — assim
+    ele consegue encontrar os elementos da página.
+
+    Dividimos o JavaScript em arquivos por "responsabilidade":
+    - comum.js      → o que TODAS as páginas usam (menu, rodapé)
+    - dados.js      → a lista de eventos (o calendário precisa
+                      dela para marcar os dias com evento)
+    - calendario.js → só esta página tem calendário
+    Scripts com "defer" rodam na MESMA ORDEM em que aparecem,
+    por isso dados.js vem ANTES de calendario.js.
+  -->
+  <!-- Banco de dados (Supabase) e login: antes de tudo -->
+  <script src="js/vendor/supabase.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/sessao.js" defer></script>
+  <script src="js/comum.js" defer></script>
+  <script src="js/dados.js" defer></script>
+  <script src="js/calendario.js" defer></script>
+  <!-- Oferece levar para o banco os dados antigos deste navegador -->
+  <script src="js/migracao.js" defer></script>
+</head>
+
+<!-- <body> = tudo o que aparece na tela -->
+<!-- pagina-protegida: o conteúdo só aparece depois do login (sessao.js) -->
+<body class="pagina-protegida">
+
+  <!--
+    ==========================================================
+    HEADER (cabeçalho)
+    A tag <header> é "semântica": ela diz O QUE é aquele
+    bloco (o topo do site), e não só como ele parece.
+    ==========================================================
+  -->
+  <header class="cabecalho">
+
+    <!--
+      LADO ESQUERDO: menu (3 listras) + logo + e-mail
+      A ORDEM no HTML é a ordem em que aparece na tela (da
+      esquerda para a direita, com o Flexbox do CSS). Por isso
+      o botão de menu vem ANTES do logo aqui no código.
+    -->
+    <div class="cabecalho__esquerda">
+
+      <!--
+        Botão "hambúrguer" (3 listras).
+        - Usamos <button> (e não <div>) porque é clicável e
+          acessível pelo teclado (Tab + Enter).
+        - type="button": deixa claro que ele não envia formulário.
+        - aria-label: texto lido pelo leitor de tela, já que
+          o botão não tem texto visível (só desenhos).
+        - aria-expanded: informa se o menu está aberto (true)
+          ou fechado (false). O JavaScript troca esse valor.
+        - aria-controls: aponta qual elemento o botão controla
+          (o id do menu, "menu-navegacao").
+        "aria-*" são atributos de ACESSIBILIDADE: não mudam a
+        aparência, mas ajudam pessoas que usam leitor de tela.
+      -->
+      <button class="menu-botao" type="button"
+              aria-label="Abrir menu de navegação"
+              aria-expanded="false"
+              aria-controls="menu-navegacao">
+        <!-- Cada <span> vazio vira uma das 3 listras via CSS -->
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+      </button>
+
+      <!--
+        <nav> = bloco de navegação (tag semântica).
+        Uma lista (<ul>) de links (<li> + <a>) é a forma correta
+        de montar menus: o leitor de tela anuncia "lista com 2
+        itens", e o usuário sabe quantas opções existem.
+        O "id" é um nome ÚNICO na página: o botão e o JavaScript
+        usam esse nome para encontrar o menu.
+      -->
+      <nav id="menu-navegacao" class="menu" aria-label="Navegação rápida">
+        <ul class="menu__lista">
+          <!-- aria-current="page" indica a página em que estamos -->
+          <li><a href="index.html" class="menu__link" aria-current="page">Página inicial</a></li>
+          <!-- "Eventos" abre a lista de eventos, que fica em pastas.html -->
+          <li><a href="pastas.html" class="menu__link">Eventos</a></li>
+        </ul>
+      </nav>
+
+      <!--
+        LOGO (a "marca"): é um link para a página inicial.
+        Ele é montado com um ícone (imagem SVG) + o nome em
+        TEXTO, com a fonte da marca. Veja a explicação no CSS,
+        na seção "MARCA".
+
+        Usamos a versão NEGATIVA (clara) porque o header tem
+        fundo Noite: a versão normal (escura) sumiria nele.
+
+        Acessibilidade:
+        - aria-label no link: o leitor de tela lê "Constela
+          Eventos — página inicial".
+        - alt="" no ícone: imagem só decorativa (o nome já está
+          no aria-label). alt VAZIO é diferente de SEM alt:
+          vazio diz "pode ignorar esta imagem".
+        - aria-hidden nos textos: evita ler o nome duas vezes.
+      -->
+      <a href="index.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
+        <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
+        <span class="marca__textos" aria-hidden="true">
+          <span class="marca__nome">Constela</span>
+          <span class="marca__sub">Eventos</span>
+        </span>
+      </a>
+
+      <!--
+        <a href="mailto:..."> abre o programa de e-mail do
+        usuário ao clicar.
+      -->
+      <a href="mailto:eventos@constela.com.br" class="cabecalho__email">
+        eventos@constela.com.br
+      </a>
+    </div>
+
+    <!--
+      LADO DIREITO: nome do usuário logado.
+      <span> é uma tag "neutra" para pequenos trechos de texto
+      (não tem significado próprio, só serve para estilizar).
+      Mais para frente, quando houver login, esse nome virá
+      do sistema em vez de ficar escrito à mão.
+    -->
+    <div class="cabecalho__direita">
+      <!-- O nome de quem entrou é colocado pelo sessao.js -->
+      <span class="cabecalho__usuario"></span>
+    </div>
+  </header>
+
+  <!--
+    ==========================================================
+    MAIN (conteúdo principal)
+    Só deve existir UM <main> por página.
+    ==========================================================
+  -->
+  <main class="principal">
+
+    <!--
+      <section> agrupa um conteúdo com tema próprio.
+      aria-labelledby liga a seção ao seu título (h1),
+      ajudando a acessibilidade.
+    -->
+    <!--
+      DESTAQUE: logo à ESQUERDA e textos à DIREITA, lado a lado.
+      A seção tem 2 "filhos" diretos:
+        1. a imagem do logo
+        2. uma <div> que agrupa o título e o subtítulo
+      No CSS, o Flexbox coloca esses 2 filhos um ao lado do
+      outro. Agrupamos os textos numa <div> justamente para que
+      eles fiquem JUNTOS (um embaixo do outro) no lado direito.
+    -->
+    <section class="destaque" aria-labelledby="titulo-principal">
+
+      <!--
+        1º filho: logo grande da empresa.
+        É o MESMO bloco "marca" do header, só que na versão
+        normal (escura, para fundo claro) e com a classe
+        "marca--grande", que aumenta tudo na proporção.
+        Aqui não é link, então usamos <div> e o alt do ícone
+        fica vazio (o nome em texto já é lido).
+      -->
+      <div class="marca marca--grande destaque__logo">
+        <img src="img/constela-icone.svg" alt="" class="marca__icone">
+        <span class="marca__textos">
+          <span class="marca__nome">Constela</span>
+          <span class="marca__sub">Eventos</span>
+        </span>
+      </div>
+
+      <!-- 2º filho: bloco de textos -->
+      <div class="destaque__textos">
+        <!--
+          h1 = título mais importante da página.
+          Regra de ouro: apenas UM h1 por página.
+        -->
+        <h1 id="titulo-principal" class="destaque__titulo">Sistema de Eventos</h1>
+
+        <!-- Slogan da marca (parágrafo comum, não é título) -->
+        <p class="destaque__slogan">Cada detalhe, uma estrela.</p>
+
+        <!-- h2 = subtítulo (abaixo do h1 na hierarquia) -->
+        <h2 class="destaque__subtitulo">Planeje, organize e acompanhe seus eventos em um só lugar</h2>
+      </div>
+    </section>
+
+    <!-- Seção com o calendário + botão -->
+    <section class="painel" aria-labelledby="titulo-calendario">
+
+      <!--
+        <article> = um bloco que faz sentido sozinho.
+        Aqui é o "cartão" do calendário.
+      -->
+      <article class="calendario">
+        <!--
+          CABEÇALHO DO CALENDÁRIO: seta ‹  Mês Ano  seta ›
+          As setas são <button> (executam uma ação, não levam
+          a outra página). Como só têm um desenho, o aria-label
+          diz ao leitor de tela o que cada uma faz.
+        -->
+        <header class="calendario__cabecalho">
+          <button type="button" class="calendario__seta" id="mes-anterior" aria-label="Mês anterior">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
+            </svg>
+          </button>
+
+          <!--
+            O texto "Mês Ano" é preenchido pelo JavaScript.
+            aria-live="polite": quando o mês muda, o leitor de
+            tela anuncia o novo mês (ex.: "Janeiro 2027").
+          -->
+          <h2 id="titulo-calendario" class="calendario__titulo" aria-live="polite">Calendário</h2>
+
+          <button type="button" class="calendario__seta" id="mes-seguinte" aria-label="Próximo mês">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M8.59 16.59 10 18l6-6-6-6-1.41 1.41L13.17 12z"/>
+            </svg>
+          </button>
+        </header>
+
+        <!--
+          <table> é a tag semântica correta para dados em
+          linhas e colunas — e um calendário é exatamente isso.
+        -->
+        <table class="calendario__tabela">
+          <!-- <thead> = cabeçalho da tabela (dias da semana) -->
+          <thead>
+            <tr>
+              <!--
+                <th> = célula de cabeçalho. "abbr" dá o nome
+                completo para leitores de tela.
+              -->
+              <th scope="col" abbr="Domingo">Dom</th>
+              <th scope="col" abbr="Segunda">Seg</th>
+              <th scope="col" abbr="Terça">Ter</th>
+              <th scope="col" abbr="Quarta">Qua</th>
+              <th scope="col" abbr="Quinta">Qui</th>
+              <th scope="col" abbr="Sexta">Sex</th>
+              <th scope="col" abbr="Sábado">Sáb</th>
+            </tr>
+          </thead>
+          <!--
+            <tbody> começa vazio: o JavaScript cria os dias
+            do mês automaticamente (e recria ao trocar de mês).
+          -->
+          <tbody id="calendario-dias"></tbody>
+        </table>
+      </article>
+
+      <!--
+        Área do botão "Pastas dos eventos": é por aqui que os
+        AGENTES de evento acessam a pasta de cada evento
+        (documentos, listas, informações).
+      -->
+      <div class="painel__acao">
+        <h3 class="painel__chamada">Área do agente</h3>
+        <p class="painel__texto">Acesse a pasta de cada evento com todos os documentos e informações.</p>
+
+        <!--
+          Usamos <a> e não <button> porque ele LEVA para outra
+          página. Regra prática:
+            - leva a outro lugar  → <a>
+            - executa uma ação    → <button>
+          A página pastas.html será criada depois.
+        -->
+        <a href="pastas.html" class="botao">
+          <!--
+            Ícone de pasta desenhado em SVG (imagem feita de
+            código, que fica nítida em qualquer tamanho).
+            - aria-hidden="true": o leitor de tela IGNORA o
+              ícone, porque o texto ao lado já diz tudo.
+            - fill="currentColor": o ícone usa a MESMA cor do
+              texto do botão (se o texto mudar de cor, ele muda junto).
+          -->
+          <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+            <path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/>
+          </svg>
+          Pastas dos eventos
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Rodapé simples (boa prática ter um <footer>) -->
+  <footer class="rodape">
+    <p>&copy; <span id="ano-atual">2026</span> Constela Eventos. Todos os direitos reservados.</p>
+  </footer>
+
+</body>
+</html>

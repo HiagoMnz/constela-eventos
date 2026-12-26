@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  CONSTELA EVENTOS — Pastas dos eventos (lista de eventos)
+  ------------------------------------------------------------
+  Equivale à pasta "EVENTOS ATIVOS" do SharePoint: mostra
+  todos os eventos numa tabela. Clicando no nome de um
+  evento, o agente abre a página daquele evento.
+
+  A tabela começa VAZIA aqui no HTML: quem preenche é o
+  JavaScript (js/pastas.js), lendo a lista em js/dados.js.
+  ============================================================
+-->
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Constela Eventos — pastas dos eventos.">
+  <title>Pastas dos eventos | Constela Eventos</title>
+
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+
+  <!--
+    FONTES DA MARCA (Google Fonts)
+    - preconnect: "adianta" a conexão com o servidor das fontes,
+      para elas carregarem mais rápido.
+    - O link baixa a Fraunces (marca) e a Inter (textos).
+    - display=swap: enquanto a fonte não chega, o texto aparece
+      com uma fonte reserva (a página não fica em branco).
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+
+  <!--
+    ORDEM IMPORTA: dados.js vem primeiro, porque pastas.js
+    usa a lista EVENTOS que é criada nele.
+  -->
+  <!-- Banco de dados (Supabase) e login: antes de tudo -->
+  <script src="js/vendor/supabase.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/sessao.js" defer></script>
+  <script src="js/comum.js" defer></script>
+  <script src="js/dados.js" defer></script>
+  <script src="js/pastas.js" defer></script>
+  <!-- Oferece levar para o banco os dados antigos deste navegador -->
+  <script src="js/migracao.js" defer></script>
+</head>
+<!-- pagina-protegida: o conteúdo só aparece depois do login (sessao.js) -->
+<body class="pagina-protegida">
+
+  <!--
+    HEADER: igual ao da página inicial (os comentários
+    explicando cada parte estão no index.html).
+    Sem React, cada página HTML precisa ter sua própria cópia
+    do header. Mais pra frente vamos ver formas de evitar
+    essa repetição.
+  -->
+  <header class="cabecalho">
+    <div class="cabecalho__esquerda">
+      <button class="menu-botao" type="button"
+              aria-label="Abrir menu de navegação"
+              aria-expanded="false"
+              aria-controls="menu-navegacao">
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+      </button>
+
+      <nav id="menu-navegacao" class="menu" aria-label="Navegação rápida">
+        <ul class="menu__lista">
+          <li><a href="index.html" class="menu__link">Página inicial</a></li>
+          <li><a href="pastas.html" class="menu__link" aria-current="page">Eventos</a></li>
+        </ul>
+      </nav>
+
+      <a href="index.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
+        <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
+        <span class="marca__textos" aria-hidden="true">
+          <span class="marca__nome">Constela</span>
+          <span class="marca__sub">Eventos</span>
+        </span>
+      </a>
+      <a href="mailto:eventos@constela.com.br" class="cabecalho__email">
+        eventos@constela.com.br
+      </a>
+    </div>
+
+    <div class="cabecalho__direita">
+      <!-- O nome de quem entrou é colocado pelo sessao.js -->
+      <span class="cabecalho__usuario"></span>
+    </div>
+  </header>
+
+  <main class="principal">
+    <div class="conteudo">
+
+      <!--
+        BREADCRUMB ("trilha de migalhas de pão"): mostra onde
+        o usuário está e permite voltar. É um <nav> porque é
+        navegação, e uma lista ordenada (<ol>) porque a ordem
+        dos itens importa (do mais geral ao mais específico).
+      -->
+      <nav class="trilha" aria-label="Você está em">
+        <ol>
+          <li><a href="index.html">Página inicial</a></li>
+          <li aria-current="page">Pastas dos eventos</li>
+        </ol>
+      </nav>
+
+      <!-- Cabeçalho da página: título + campo de busca -->
+      <div class="pagina-topo">
+        <div>
+          <h1 class="pagina-titulo">Pastas dos eventos</h1>
+          <h2 class="pagina-subtitulo">Escolha um evento para ver os serviços e arquivos</h2>
+        </div>
+
+        <!--
+          CAMPO DE BUSCA
+          - <label> descreve o campo. O "for" liga o label ao
+            input pelo id: clicar no texto foca o campo, e o
+            leitor de tela lê "Buscar evento".
+          - A classe "visualmente-oculto" esconde o label da
+            TELA, mas não do leitor de tela (veja no CSS).
+          - type="search" mostra um "x" para limpar em alguns
+            navegadores e o teclado certo no celular.
+        -->
+        <!-- Busca + botão de novo evento, lado a lado -->
+        <div class="pagina-topo__acoes">
+          <div class="busca">
+            <label for="campo-busca" class="visualmente-oculto">Buscar evento</label>
+            <input type="search" id="campo-busca" class="busca__campo"
+                   placeholder="Buscar por código, cliente ou nome...">
+          </div>
+
+          <!-- Abre a janela de cadastro (o JS cuida do clique) -->
+          <button type="button" class="botao" id="botao-novo-evento">
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+            </svg>
+            Novo evento
+          </button>
+        </div>
+      </div>
+
+      <!--
+        FILTROS
+        Cada filtro é um <select> com um <label> VISÍVEL
+        (o "for" liga o label ao campo pelo id).
+        A opção com value="" significa "sem filtro" (todos).
+        As opções de cliente são criadas pelo JavaScript, a
+        partir dos eventos cadastrados.
+      -->
+      <div class="filtros" role="group" aria-label="Filtros">
+        <div class="filtros__item">
+          <label for="filtro-cliente" class="filtros__rotulo">Cliente</label>
+          <select id="filtro-cliente" class="filtros__campo">
+            <option value="">Todos os clientes</option>
+          </select>
+        </div>
+
+        <div class="filtros__item">
+          <label for="filtro-status" class="filtros__rotulo">Status</label>
+          <select id="filtro-status" class="filtros__campo">
+            <option value="">Todos os status</option>
+          </select>
+        </div>
+
+        <!-- Só aparece quando algum filtro ou busca está ativo -->
+        <button type="button" class="filtros__limpar" id="limpar-filtros" hidden>
+          Limpar filtros
+        </button>
+
+        <!--
+          Contador de resultados. aria-live="polite" faz o leitor
+          de tela anunciar o novo número quando ele mudar.
+        -->
+        <p class="filtros__contador" id="contador-eventos" aria-live="polite"></p>
+      </div>
+
+      <!--
+        TABELA DE EVENTOS
+        O <div class="tabela-rolagem"> permite rolar a tabela
+        para o lado no celular, sem quebrar a página.
+      -->
+      <div class="tabela-rolagem">
+        <table class="tabela-eventos">
+          <!-- <caption> é o título da tabela (para acessibilidade) -->
+          <caption class="visualmente-oculto">Lista de eventos ativos</caption>
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Evento</th>
+              <th scope="col">Status</th>
+              <th scope="col">Data</th>
+              <th scope="col">Proximidade</th>
+              <!-- Coluna do botão de editar (o lápis) -->
+              <th scope="col"><span class="visualmente-oculto">Ações</span></th>
+            </tr>
+          </thead>
+          <!-- Preenchido pelo JavaScript -->
+          <tbody id="lista-eventos"></tbody>
+        </table>
+      </div>
+
+      <!--
+        Mensagem para quando a busca não encontra nada.
+        O atributo "hidden" esconde o elemento; o JS tira ou
+        coloca esse atributo conforme a busca.
+        aria-live="polite": o leitor de tela ANUNCIA a mensagem
+        quando ela aparecer, sem interromper o usuário.
+      -->
+      <p id="sem-resultados" class="aviso-vazio" hidden aria-live="polite">
+        Nenhum evento encontrado.
+      </p>
+    </div>
+  </main>
+
+  <!--
+    ==========================================================
+    JANELA "NOVO EVENTO" / "EDITAR EVENTO"
+    A MESMA janela serve para as duas coisas: o JavaScript
+    troca o título e o texto do botão, e preenche os campos
+    quando é edição. Reaproveitar evita código repetido.
+    ==========================================================
+  -->
+  <dialog class="janela" id="janela-evento" aria-labelledby="janela-evento-titulo">
+    <form method="dialog" id="form-evento">
+      <h2 class="janela__titulo" id="janela-evento-titulo">Novo evento</h2>
+
+      <!--
+        NÚMERO DO EVENTO
+        - inputmode="numeric": no celular, abre o teclado de números.
+        - pattern="[0-9]*": só aceita dígitos.
+        - O "E" fica FORA do campo, como um "sufixo" visual:
+          o agente digita só o número e o sistema completa.
+      -->
+      <label for="campo-numero" class="janela__rotulo">Número do evento</label>
+      <div class="campo-sufixo">
+        <input type="text" id="campo-numero" class="janela__campo"
+               required inputmode="numeric" pattern="[0-9]*" maxlength="6"
+               autocomplete="off" placeholder="Ex.: 0194">
+        <!-- aria-hidden: o leitor de tela não precisa ler o "E" solto -->
+        <span class="campo-sufixo__texto" aria-hidden="true">E</span>
+      </div>
+
+      <label for="campo-cliente" class="janela__rotulo">Nome do cliente</label>
+      <!-- list: sugere os clientes já cadastrados -->
+      <input type="text" id="campo-cliente" class="janela__campo"
+             required maxlength="60" autocomplete="off"
+             list="sugestoes-clientes" placeholder="Ex.: GRUPO HORIZONTE">
+      <datalist id="sugestoes-clientes"></datalist>
+
+      <label for="campo-nome" class="janela__rotulo">Nome do evento</label>
+      <input type="text" id="campo-nome" class="janela__campo"
+             required maxlength="80" autocomplete="off"
+             placeholder="Ex.: CONVENÇÃO ANUAL 2027">
+
+      <!--
+        DATA (opcional: sem "required")
+        type="date" mostra um calendário para escolher a data.
+        O valor vem sempre no formato ANO-MÊS-DIA, o mesmo que
+        usamos para calcular a proximidade.
+      -->
+      <label for="campo-data" class="janela__rotulo">
+        Data do evento <span class="janela__opcional">(opcional)</span>
+      </label>
+      <input type="date" id="campo-data" class="janela__campo janela__campo--normal">
+
+      <!--
+        STATUS: <select> = lista de opções.
+        As <option> são criadas pelo JS a partir de
+        STATUS_EVENTO (dados.js), para a lista existir num
+        lugar só.
+      -->
+      <label for="campo-status" class="janela__rotulo">Status</label>
+      <select id="campo-status" class="janela__campo janela__campo--normal"></select>
+
+      <p class="janela__erro" id="erro-evento" aria-live="polite"></p>
+
+      <div class="janela__acoes">
+        <button type="submit" value="cancelar" formnovalidate class="botao botao--secundario">Cancelar</button>
+        <button type="submit" value="salvar" class="botao" id="botao-salvar-evento">Adicionar evento</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="rodape">
+    <p>&copy; <span id="ano-atual">2026</span> Constela Eventos. Todos os direitos reservados.</p>
+  </footer>
+
+</body>
+</html>

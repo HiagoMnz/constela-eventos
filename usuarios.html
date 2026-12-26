@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  CONSTELA EVENTOS — Usuários (só ADMINISTRADOR)
+  ------------------------------------------------------------
+  O "CRUD" de acesso:
+    C (Create)  → a pessoa cria a conta no login
+    R (Read)    → esta lista
+    U (Update)  → aprovar, bloquear, trocar a permissão
+    D (Delete)  → excluir o usuário
+  Quem não é admin é mandado de volta para a página inicial
+  (e, mesmo que tentasse, o banco não deixa: regras RLS).
+  ============================================================
+-->
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Constela Eventos — usuários e permissões.">
+  <title>Usuários | Constela Eventos</title>
+
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+
+  <!--
+    FONTES DA MARCA (Google Fonts)
+    - preconnect: "adianta" a conexão com o servidor das fontes,
+      para elas carregarem mais rápido.
+    - O link baixa a Fraunces (marca) e a Inter (textos).
+    - display=swap: enquanto a fonte não chega, o texto aparece
+      com uma fonte reserva (a página não fica em branco).
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+
+  <!--
+    ORDEM IMPORTA: dados.js vem primeiro, porque pastas.js
+    usa a lista EVENTOS que é criada nele.
+  -->
+  <script src="js/vendor/supabase.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/sessao.js" defer></script>
+  <script src="js/comum.js" defer></script>
+  <script src="js/usuarios.js" defer></script>
+</head>
+<body class="pagina-protegida">
+
+  <header class="cabecalho">
+    <div class="cabecalho__esquerda">
+      <button class="menu-botao" type="button"
+              aria-label="Abrir menu de navegação"
+              aria-expanded="false"
+              aria-controls="menu-navegacao">
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+      </button>
+
+      <nav id="menu-navegacao" class="menu" aria-label="Navegação rápida">
+        <ul class="menu__lista">
+          <li><a href="index.html" class="menu__link">Página inicial</a></li>
+          <li><a href="pastas.html" class="menu__link">Eventos</a></li>
+        </ul>
+      </nav>
+
+      <a href="index.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
+        <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
+        <span class="marca__textos" aria-hidden="true">
+          <span class="marca__nome">Constela</span>
+          <span class="marca__sub">Eventos</span>
+        </span>
+      </a>
+      <a href="mailto:eventos@constela.com.br" class="cabecalho__email">
+        eventos@constela.com.br
+      </a>
+    </div>
+
+    <div class="cabecalho__direita">
+      <span class="cabecalho__usuario"></span>
+    </div>
+  </header>
+
+  <main class="principal">
+    <div class="conteudo">
+
+      <nav class="trilha" aria-label="Você está em">
+        <ol>
+          <li><a href="index.html">Página inicial</a></li>
+          <li aria-current="page">Usuários</li>
+        </ol>
+      </nav>
+
+      <div class="pagina-topo">
+        <div>
+          <h1 class="pagina-titulo">Usuários</h1>
+          <h2 class="pagina-subtitulo">Aprove cadastros e defina quem é administrador ou agente</h2>
+        </div>
+      </div>
+
+      <!--
+        FILTRO POR SITUAÇÃO: mesmos "rádios com cara de botão"
+        da prévia da Rooming List (classe alternador).
+      -->
+      <fieldset class="alternador usuarios__filtro" id="filtro-situacao">
+        <legend class="visualmente-oculto">Mostrar</legend>
+        <label class="alternador__opcao"><input type="radio" name="situacao" value="" checked><span>Todos</span></label>
+        <label class="alternador__opcao"><input type="radio" name="situacao" value="pendente"><span>Pendentes <b id="contagem-pendentes"></b></span></label>
+        <label class="alternador__opcao"><input type="radio" name="situacao" value="ativo"><span>Ativos</span></label>
+        <label class="alternador__opcao"><input type="radio" name="situacao" value="bloqueado"><span>Bloqueados</span></label>
+      </fieldset>
+
+      <div class="tabela-rolagem">
+        <table class="tabela-eventos tabela-usuarios">
+          <caption class="visualmente-oculto">Usuários do sistema</caption>
+          <thead>
+            <tr>
+              <th scope="col">Nome</th>
+              <th scope="col">E-mail</th>
+              <th scope="col">Permissão</th>
+              <th scope="col">Situação</th>
+              <th scope="col">Cadastro</th>
+              <th scope="col"><span class="visualmente-oculto">Ações</span></th>
+            </tr>
+          </thead>
+          <!-- As linhas são criadas pelo js/usuarios.js -->
+          <tbody id="lista-usuarios"></tbody>
+        </table>
+      </div>
+
+      <p class="aviso-vazio" id="sem-usuarios" hidden>Nenhum usuário nesta situação.</p>
+
+      <!-- Explicação das permissões (para quem administra) -->
+      <dl class="usuarios__legenda">
+        <div><dt>Administrador</dt><dd>Usa todo o sistema e gerencia os usuários (esta página).</dd></div>
+        <div><dt>Agente</dt><dd>Cria e edita eventos, pastas e rooming lists.</dd></div>
+        <div><dt>Pendente</dt><dd>Criou a conta e espera aprovação: ainda não vê nada.</dd></div>
+        <div><dt>Bloqueado</dt><dd>Não entra mais no sistema (o histórico é mantido).</dd></div>
+      </dl>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <p>&copy; <span id="ano-atual">2026</span> Constela Eventos. Todos os direitos reservados.</p>
+  </footer>
+
+</body>
+</html>

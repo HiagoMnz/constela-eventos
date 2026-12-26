@@ -1,0 +1,10 @@
+// Publicação na Cloudflare (Workers com arquivos estáticos).
+// O site não tem etapa de "build": os arquivos vão como estão.
+// O que NÃO deve ir para a internet fica listado no .assetsignore.
+{
+  "name": "constela-eventos",
+  "compatibility_date": "2026-12-22",
+  "assets": {
+    "directory": "./"
+  }
+}

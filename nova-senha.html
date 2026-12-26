@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  CONSTELA EVENTOS — Criar senha nova
+  ------------------------------------------------------------
+  Aberta pelo link do e-mail "Esqueci minha senha". O link
+  traz um código no endereço; a biblioteca do Supabase lê
+  esse código e abre uma sessão temporária, que permite
+  trocar a senha (banco.auth.updateUser).
+  ============================================================
+-->
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nova senha | Constela Eventos</title>
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/vendor/supabase.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/sessao.js" defer></script>
+  <script src="js/nova-senha.js" defer></script>
+</head>
+<body class="pagina-login">
+  <main class="login">
+    <section class="login__cartao" aria-labelledby="nova-senha-titulo">
+      <div class="marca login__marca" aria-hidden="true">
+        <img src="img/constela-icone.svg" alt="" class="marca__icone">
+        <span class="marca__textos">
+          <span class="marca__nome">Constela</span>
+          <span class="marca__sub">Eventos</span>
+        </span>
+      </div>
+      <h1 class="login__titulo" id="nova-senha-titulo">Criar senha nova</h1>
+
+      <p class="login__mensagem" id="login-mensagem" role="alert" hidden></p>
+
+      <form class="login__form" id="form-nova-senha" novalidate>
+        <label for="nova-senha" class="janela__rotulo">
+          Senha nova <span class="janela__opcional">(mínimo 8 caracteres)</span>
+        </label>
+        <input type="password" id="nova-senha" class="janela__campo janela__campo--normal"
+               autocomplete="new-password" minlength="8" required>
+        <label for="nova-senha2" class="janela__rotulo">Repita a senha</label>
+        <input type="password" id="nova-senha2" class="janela__campo janela__campo--normal"
+               autocomplete="new-password" required>
+        <p class="janela__erro" id="erro-nova-senha" aria-live="polite"></p>
+        <button type="submit" class="botao login__botao">Salvar senha</button>
+        <a href="login.html" class="botao-texto login__link">Voltar para o login</a>
+      </form>
+    </section>
+  </main>
+  <footer class="rodape">
+    <p>&copy; <span id="ano-atual">2026</span> Constela Eventos. Todos os direitos reservados.</p>
+  </footer>
+</body>
+</html>

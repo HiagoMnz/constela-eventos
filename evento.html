@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  CONSTELA EVENTOS — Página de UM evento
+  ------------------------------------------------------------
+  Esta é uma página "modelo": a MESMA página serve para todos
+  os eventos. Quem diz qual evento mostrar é o endereço:
+      evento.html?id=0190E
+  O JavaScript (js/evento.js) lê esse id e preenche a
+  página com os dados do evento certo.
+
+  Aqui o agente usa o botão "Adicionar" para criar os
+  serviços do evento (Pasta, Rooming List, etc.), que
+  aparecem como botões (cartões) na tela.
+  ============================================================
+-->
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Constela Eventos — serviços e arquivos do evento.">
+  <!-- O JavaScript troca este título pelo nome do evento -->
+  <title>Evento | Constela Eventos</title>
+
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+
+  <!--
+    FONTES DA MARCA (Google Fonts)
+    - preconnect: "adianta" a conexão com o servidor das fontes,
+      para elas carregarem mais rápido.
+    - O link baixa a Fraunces (marca) e a Inter (textos).
+    - display=swap: enquanto a fonte não chega, o texto aparece
+      com uma fonte reserva (a página não fica em branco).
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- Banco de dados (Supabase) e login: antes de tudo -->
+  <script src="js/vendor/supabase.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/sessao.js" defer></script>
+  <script src="js/comum.js" defer></script>
+  <script src="js/dados.js" defer></script>
+  <script src="js/evento.js" defer></script>
+</head>
+<!-- pagina-protegida: o conteúdo só aparece depois do login (sessao.js) -->
+<body class="pagina-protegida">
+
+  <!-- HEADER: igual ao das outras páginas (comentários no index.html) -->
+  <header class="cabecalho">
+    <div class="cabecalho__esquerda">
+      <button class="menu-botao" type="button"
+              aria-label="Abrir menu de navegação"
+              aria-expanded="false"
+              aria-controls="menu-navegacao">
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+      </button>
+
+      <nav id="menu-navegacao" class="menu" aria-label="Navegação rápida">
+        <ul class="menu__lista">
+          <li><a href="index.html" class="menu__link">Página inicial</a></li>
+          <li><a href="pastas.html" class="menu__link">Eventos</a></li>
+        </ul>
+      </nav>
+
+      <a href="index.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
+        <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
+        <span class="marca__textos" aria-hidden="true">
+          <span class="marca__nome">Constela</span>
+          <span class="marca__sub">Eventos</span>
+        </span>
+      </a>
+      <a href="mailto:eventos@constela.com.br" class="cabecalho__email">
+        eventos@constela.com.br
+      </a>
+    </div>
+
+    <div class="cabecalho__direita">
+      <!-- O nome de quem entrou é colocado pelo sessao.js -->
+      <span class="cabecalho__usuario"></span>
+    </div>
+  </header>
+
+  <main class="principal">
+    <div class="conteudo">
+
+      <!-- Trilha: Página inicial > Pastas dos eventos > [código] -->
+      <nav class="trilha" aria-label="Você está em">
+        <ol>
+          <li><a href="index.html">Página inicial</a></li>
+          <li><a href="pastas.html">Pastas dos eventos</a></li>
+          <!-- O JS coloca o código do evento aqui -->
+          <li aria-current="page" id="trilha-evento">Evento</li>
+        </ol>
+      </nav>
+
+      <!--
+        DADOS DO EVENTO
+        Os textos abaixo são só "marcadores": o JavaScript
+        substitui pelos dados reais do evento.
+      -->
+      <section class="evento-topo" aria-labelledby="evento-nome">
+        <div>
+          <p class="evento-topo__codigo" id="evento-codigo">—</p>
+          <h1 class="pagina-titulo" id="evento-nome">Carregando...</h1>
+          <!--
+            <dl> = "lista de descrições": pares de
+            termo (<dt>) + descrição (<dd>). Perfeita para
+            informações do tipo "Status: Orçamento".
+          -->
+          <dl class="evento-topo__info">
+            <div>
+              <dt>Status</dt>
+              <dd><span class="status" id="evento-status">—</span></dd>
+            </div>
+            <div>
+              <dt>Data</dt>
+              <dd id="evento-data">—</dd>
+            </div>
+            <div>
+              <dt>Proximidade</dt>
+              <dd id="evento-proximidade">—</dd>
+            </div>
+          </dl>
+        </div>
+
+        <!--
+          BOTÃO "ADICIONAR" + MENU DE OPÇÕES
+          Mesma ideia do menu hambúrguer: um botão com
+          aria-expanded que abre/fecha uma lista.
+        -->
+        <div class="adicionar">
+          <button type="button" class="botao" id="botao-adicionar"
+                  aria-expanded="false" aria-controls="opcoes-adicionar">
+            <!-- Ícone de "+" -->
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+            </svg>
+            Adicionar
+          </button>
+
+          <!--
+            A lista de opções começa VAZIA: o JavaScript cria
+            uma opção para cada tipo de serviço (assim, para
+            criar um tipo novo no futuro, mexemos só no JS).
+          -->
+          <ul class="adicionar__opcoes" id="opcoes-adicionar" hidden></ul>
+        </div>
+      </section>
+
+      <!-- SERVIÇOS DO EVENTO -->
+      <section aria-labelledby="titulo-servicos">
+        <h2 class="secao-titulo" id="titulo-servicos">Serviços e pastas</h2>
+
+        <!-- Os cartões (botões personalizados) entram aqui -->
+        <ul class="servicos" id="lista-servicos"></ul>
+
+        <!-- Mensagem quando ainda não há nenhum serviço -->
+        <p class="aviso-vazio" id="servicos-vazio" hidden>
+          Nenhum serviço adicionado ainda. Clique em <strong>Adicionar</strong> para começar.
+        </p>
+      </section>
+
+      <!-- Mensagem se o código do endereço não existir -->
+      <p class="aviso-vazio" id="evento-nao-encontrado" hidden>
+        Evento não encontrado. <a href="pastas.html">Voltar para a lista de eventos</a>.
+      </p>
+    </div>
+  </main>
+
+  <!--
+    ==========================================================
+    JANELA "NOVA PASTA"
+    <dialog> é a tag nativa do HTML para janelas (modais).
+    O navegador já cuida de: escurecer o fundo, prender o
+    foco dentro da janela e fechar com Esc. Nada de
+    bibliotecas!
+
+    Dentro dela, um <form> com method="dialog": ao enviar,
+    o formulário FECHA a janela em vez de recarregar a página.
+    ==========================================================
+  -->
+  <dialog class="janela" id="janela-pasta" aria-labelledby="janela-pasta-titulo">
+    <form method="dialog" id="form-pasta">
+      <h2 class="janela__titulo" id="janela-pasta-titulo">Nova pasta</h2>
+
+      <label for="nome-pasta" class="janela__rotulo">Nome da pasta</label>
+      <!--
+        - required: o navegador não deixa enviar vazio.
+        - maxlength: limita o tamanho do nome.
+        - list="sugestoes-pastas": liga o campo ao <datalist>
+          abaixo, que mostra sugestões enquanto digita.
+        - autocomplete="off": desliga as sugestões do
+          navegador (para aparecerem só as nossas).
+      -->
+      <input type="text" id="nome-pasta" class="janela__campo"
+             required maxlength="60" autocomplete="off"
+             list="sugestoes-pastas" placeholder="Ex.: CONTRATOS">
+
+      <!-- O JS preenche com as pastas usadas no SharePoint -->
+      <datalist id="sugestoes-pastas"></datalist>
+
+      <!-- Mensagem de erro (ex.: pasta repetida) -->
+      <p class="janela__erro" id="erro-pasta" aria-live="polite"></p>
+
+      <div class="janela__acoes">
+        <!--
+          value="cancelar": o JS sabe qual botão fechou a
+          janela. formnovalidate: cancelar não exige o campo
+          preenchido.
+        -->
+        <button type="submit" value="cancelar" formnovalidate class="botao botao--secundario">Cancelar</button>
+        <button type="submit" value="criar" class="botao">Criar pasta</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="rodape">
+    <p>&copy; <span id="ano-atual">2026</span> Constela Eventos. Todos os direitos reservados.</p>
+  </footer>
+
+</body>
+</html>

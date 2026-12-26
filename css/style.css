@@ -1,0 +1,2577 @@
+/* ============================================================
+   CONSTELA EVENTOS — Estilos de todas as páginas
+   ------------------------------------------------------------
+   Organização deste arquivo:
+     1. Variáveis (cores, medidas)
+     2. Reset / base
+     3. Header
+     4. Menu hambúrguer
+     5. Main — destaque (logo + título)
+     6. Main — painel (calendário + botão)
+     7. Footer
+     8. Responsividade (celular)
+
+   Sobre os nomes de classe: usamos o padrão BEM
+   (Bloco__Elemento--Modificador). Ex.: "cabecalho__email"
+   = o elemento "email" dentro do bloco "cabecalho".
+   Isso evita conflitos e deixa claro quem é quem.
+   ============================================================ */
+
+
+/* ------------------------------------------------------------
+   1. VARIÁVEIS
+   ":root" é o elemento mais alto da página. Variáveis criadas
+   aqui (com --nome) podem ser usadas em qualquer lugar com
+   var(--nome). Se um dia a cor mudar, trocamos só aqui!
+   (Foi exatamente o que fizemos na troca de marca: as cores
+   mudaram neste bloco e o site inteiro acompanhou.)
+   ------------------------------------------------------------ */
+:root {
+  /* Paleta oficial da Constela */
+  --noite:          #1B1F3B;  /* "Noite": header, títulos, textos fortes   */
+  --estrela:        #E0A43A;  /* "Estrela": botões, destaques, detalhes   */
+  --linho:          #F4F1EA;  /* "Linho": fundo das páginas               */
+
+  /* Cores de apoio (derivadas da paleta) */
+  --estrela-escura: #8C6216;  /* dourado escuro: TEXTOS em dourado.
+                                 O #E0A43A puro tem pouco contraste
+                                 sobre fundo claro (difícil de ler);
+                                 este tom passa no teste de leitura. */
+  --branco:         #FFFFFF;  /* fundo dos cartões                      */
+  --cinza-texto:    #5B5E73;  /* textos comuns                          */
+  --erro:           #B3261E;  /* mensagens de erro                      */
+
+  --raio: 16px;             /* arredondamento padrão dos cantos */
+  --sombra: 0 8px 24px rgba(27, 31, 59, 0.08); /* sombra suave (tom Noite) */
+
+  /*
+    FONTES da marca (carregadas do Google Fonts no <head>):
+    - Inter: textos do dia a dia (fonte "de apoio")
+    - Fraunces: nome da marca e títulos (fonte "da marca")
+    Depois do nome, listamos fontes "reserva": se a primeira
+    não carregar, o navegador usa a próxima da lista.
+  */
+  --fonte: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --fonte-marca: "Fraunces", Georgia, "Times New Roman", serif;
+}
+
+
+/* ------------------------------------------------------------
+   2. RESET / BASE
+   Navegadores aplicam margens e espaçamentos próprios.
+   Zeramos para ter controle total.
+   ------------------------------------------------------------ */
+
+/* "*" seleciona TODOS os elementos (e ::before/::after) */
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  /* border-box: a largura inclui padding e borda.
+     Fica MUITO mais fácil calcular tamanhos. */
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--fonte);
+  color: var(--cinza-texto);
+  background-color: var(--branco);
+  line-height: 1.5;          /* espaço entre linhas, melhora a leitura */
+
+  /* Flexbox em coluna + min-height: empurra o footer
+     sempre para o fim da tela, mesmo com pouco conteúdo. */
+  min-height: 100vh;         /* vh = % da altura da tela */
+  display: flex;
+  flex-direction: column;
+}
+
+img {
+  max-width: 100%;           /* imagem nunca "estoura" o espaço */
+  display: block;            /* remove um espacinho estranho abaixo de imagens */
+}
+
+a {
+  color: inherit;            /* links herdam a cor do texto ao redor */
+  text-decoration: none;     /* tira o sublinhado padrão */
+}
+
+ul {
+  list-style: none;          /* tira as "bolinhas" das listas */
+}
+
+/* O atributo "hidden" esconde elementos. Mas se o CSS der
+   "display: flex" para o mesmo elemento, o hidden perde!
+   Esta regra garante que hidden SEMPRE vence.
+   (!important força a prioridade — use com moderação.) */
+[hidden] {
+  display: none !important;
+}
+
+/* Esconde da TELA, mas o leitor de tela continua lendo.
+   Útil para labels e textos de acessibilidade.
+   (display: none esconderia de TODO MUNDO.) */
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Hierarquia de títulos conforme o pedido:
+   h1 = Noite | subtítulos = dourado escuro (legível)
+   Títulos principais usam a fonte da marca (Fraunces). */
+h1 { color: var(--noite); font-family: var(--fonte-marca); font-weight: 600; }
+h2 { color: var(--estrela-escura); }
+h3 { color: var(--estrela-escura); }
+
+
+/* ------------------------------------------------------------
+   3. HEADER
+   ------------------------------------------------------------ */
+.cabecalho {
+  /* Flexbox: coloca os filhos lado a lado.
+     space-between: um vai para a esquerda, outro para a direita. */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;       /* centraliza na vertical */
+
+  padding: 12px 32px;
+  /* Fundo Noite: dá destaque ao topo e faz o logo
+     branco (com o "w" colorido) aparecer bem. */
+  background-color: var(--noite);
+  border-bottom: 3px solid var(--estrela);
+
+  /* sticky: o header "gruda" no topo ao rolar a página */
+  position: sticky;
+  top: 0;
+  z-index: 10;               /* fica por cima do resto do conteúdo */
+}
+
+.cabecalho__esquerda,
+.cabecalho__direita {
+  display: flex;
+  align-items: center;
+  gap: 20px;                 /* espaço entre os itens */
+}
+
+/* ------------------------------------------------------------
+   MARCA (logo da Constela)
+   O logo é montado com HTML: o ÍCONE é uma imagem SVG e o
+   NOME é texto de verdade, com a fonte da marca (Fraunces).
+   Vantagens: fica nítido em qualquer tamanho, o Google e o
+   leitor de tela "leem" o nome, e reaproveitamos o mesmo
+   bloco no header (pequeno) e na página inicial (grande).
+
+   O tamanho de tudo é controlado por UMA variável (--tamanho):
+   mudando ela, ícone e textos crescem juntos, na proporção.
+   ------------------------------------------------------------ */
+.marca {
+  --tamanho: 1;              /* 1 = tamanho do header */
+  display: inline-flex;
+  align-items: center;
+  gap: calc(10px * var(--tamanho));
+  color: var(--noite);
+}
+
+.marca__icone {
+  width: calc(46px * var(--tamanho));
+  height: calc(46px * var(--tamanho));
+  flex-shrink: 0;
+}
+
+/* Nome em cima, "EVENTOS" embaixo */
+.marca__textos {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.marca__nome {
+  font-family: var(--fonte-marca);
+  font-weight: 600;
+  font-size: calc(1.6rem * var(--tamanho));
+  letter-spacing: -0.01em;
+}
+
+.marca__sub {
+  font-size: calc(0.6rem * var(--tamanho));
+  font-weight: 500;
+  letter-spacing: 0.45em;    /* letras bem espaçadas, como no logo */
+  text-transform: uppercase;
+  margin-top: calc(4px * var(--tamanho));
+  padding-left: 0.1em;
+}
+
+/* Versão negativa (fundo escuro): texto em Linho */
+.marca--negativa {
+  color: var(--linho);
+}
+
+/* Versão grande (página inicial) */
+.marca--grande {
+  --tamanho: 2.4;
+}
+
+.cabecalho__email {
+  font-size: 0.95rem;        /* rem = relativo ao tamanho da fonte base (16px) */
+  color: var(--linho);       /* texto claro sobre fundo escuro = boa leitura (contraste) */
+  padding-left: 20px;
+  border-left: 2px solid var(--estrela);   /* detalhe dourado separando do logo */
+  transition: color 0.2s;    /* anima a troca de cor */
+}
+
+/* :hover = quando o mouse passa por cima */
+.cabecalho__email:hover {
+  color: var(--estrela);
+}
+
+.cabecalho__usuario {
+  font-weight: 600;
+  color: var(--linho);
+}
+
+/* POSICIONAMENTO — conceito importante!
+   Um elemento com "position: absolute" (o nosso menu) se
+   posiciona em relação ao "pai" mais próximo que tenha
+   "position: relative". Sem isso, ele usaria a página inteira
+   como referência e poderia aparecer no lugar errado.
+   Como o menu agora está no lado ESQUERDO, a referência é
+   o .cabecalho__esquerda. */
+.cabecalho__esquerda {
+  position: relative;
+}
+
+
+/* ------------------------------------------------------------
+   4. MENU HAMBÚRGUER
+   ------------------------------------------------------------ */
+.menu-botao {
+  /* Removemos o visual padrão de botão */
+  background: none;
+  border: none;
+  cursor: pointer;           /* mãozinha ao passar o mouse */
+
+  width: 44px;               /* 44px = tamanho mínimo bom para o dedo */
+  height: 44px;
+  border-radius: 10px;
+
+  /* Empilha as 3 listras em coluna, centralizadas */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  transition: background-color 0.2s;
+}
+
+.menu-botao:hover {
+  /* rgba = cor com transparência. O 4º número (0.12) é a
+     opacidade: 0 = invisível, 1 = sólido. Aqui fica um
+     branco bem leve "acendendo" atrás do botão. */
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Cada listra */
+.menu-botao__listra {
+  width: 24px;
+  height: 3px;
+  border-radius: 3px;
+  background-color: var(--linho);    /* listras claras: aparecem bem no fundo escuro */
+  transition: transform 0.3s, opacity 0.3s;
+}
+
+/* Quando o menu está aberto (aria-expanded="true"),
+   as 3 listras viram um "X". Seletor de atributo: [ ] */
+.menu-botao[aria-expanded="true"] .menu-botao__listra:nth-child(1) {
+  transform: translateY(8px) rotate(45deg);
+}
+.menu-botao[aria-expanded="true"] .menu-botao__listra:nth-child(2) {
+  opacity: 0;                /* listra do meio some */
+}
+.menu-botao[aria-expanded="true"] .menu-botao__listra:nth-child(3) {
+  transform: translateY(-8px) rotate(-45deg);
+}
+
+/* A caixa do menu */
+.menu {
+  /* absolute: o menu sai do "fluxo" normal da página e
+     "flutua" por cima do conteúdo, posicionado em relação
+     ao .cabecalho__esquerda (que tem position: relative) */
+  position: absolute;
+  top: calc(100% + 14px);    /* calc() faz contas: 100% da altura do pai + 14px = logo abaixo do header */
+  left: 0;                   /* alinhado à ESQUERDA, embaixo do botão de 3 listras */
+  min-width: 220px;
+
+  background-color: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  border-top: 4px solid var(--estrela);
+  padding: 8px;
+
+  /* Escondido por padrão (com animação suave) */
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px);
+  transition: opacity 0.25s, transform 0.25s, visibility 0.25s;
+}
+
+/* Classe adicionada pelo JavaScript ao clicar no botão */
+.menu--aberto {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.menu__link {
+  display: block;            /* link ocupa a linha toda: área de clique maior */
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: var(--noite);
+  font-weight: 500;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.menu__link:hover {
+  background-color: var(--linho);
+  color: var(--estrela-escura);
+}
+
+/* Destaca a página atual com uma barrinha dourada */
+.menu__link[aria-current="page"] {
+  color: var(--estrela-escura);
+  box-shadow: inset 3px 0 0 var(--estrela);
+}
+
+/* :focus-visible = foco via TECLADO (Tab). Essencial
+   para acessibilidade: quem não usa mouse vê onde está. */
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--estrela-escura);
+  outline-offset: 2px;
+}
+
+
+/* ------------------------------------------------------------
+   5. MAIN — DESTAQUE (logo + título)
+   ------------------------------------------------------------ */
+.principal {
+  flex: 1;                   /* ocupa o espaço que sobrar (empurra o footer) */
+  background-color: var(--linho);
+  padding: 48px 32px;
+}
+
+.destaque {
+  /* Flexbox de novo! Coloca o logo e o bloco de textos
+     LADO A LADO (o padrão do flex é em linha). */
+  display: flex;
+  align-items: center;       /* alinha os dois pelo centro, na vertical */
+  justify-content: center;   /* o conjunto fica centralizado na página */
+  gap: 40px;                 /* espaço entre o logo e os textos */
+
+  max-width: 1000px;
+  margin: 0 auto 48px;       /* "auto" nas laterais = centraliza o bloco */
+}
+
+.destaque__logo {
+  /* flex-shrink: 0 impede o Flexbox de "espremer" o logo
+     quando faltar espaço; quem se ajusta são os textos. */
+  flex-shrink: 0;
+}
+
+/* Frase da marca, em itálico com a fonte da marca */
+.destaque__slogan {
+  font-family: var(--fonte-marca);
+  font-style: italic;
+  font-size: 1.15rem;
+  color: var(--cinza-texto);
+  margin-top: 12px;
+}
+
+.destaque__textos {
+  text-align: left;
+  /* Linha dourada vertical separando o logo dos textos */
+  border-left: 4px solid var(--estrela);
+  padding-left: 32px;
+}
+
+.destaque__titulo {
+  font-size: 2.5rem;
+  line-height: 1.2;
+}
+
+.destaque__subtitulo {
+  font-size: 1.15rem;
+  font-weight: 500;
+  margin-top: 8px;
+}
+
+
+/* ------------------------------------------------------------
+   6. MAIN — PAINEL (calendário + botão)
+   ------------------------------------------------------------ */
+.painel {
+  /* CSS Grid: divide em 2 colunas.
+     "2fr 1fr" = a 1ª coluna tem o dobro da largura da 2ª. */
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 32px;
+  align-items: center;
+
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+/* --- Cartão do calendário --- */
+.calendario {
+  background-color: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  /* Antes usávamos "overflow: hidden" para cortar os cantos.
+     Tiramos porque ele também cortaria os BALÕES dos eventos,
+     que precisam "sair" do cartão. Agora arredondamos o
+     cabeçalho diretamente (veja abaixo). */
+}
+
+/* Cabeçalho: seta ‹ | Mês Ano | seta › */
+.calendario__cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--noite);
+  padding: 12px 16px;
+  /* Só os cantos de CIMA arredondados:
+     ordem = cima-esq, cima-dir, baixo-dir, baixo-esq */
+  border-radius: var(--raio) var(--raio) 0 0;
+}
+
+.calendario__titulo {
+  color: var(--linho);
+  font-size: 1.3rem;
+  text-transform: capitalize;  /* "dezembro" → "Dezembro" */
+}
+
+.calendario__seta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--linho);
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.calendario__seta:hover {
+  background-color: rgba(244, 241, 234, 0.12);  /* Linho bem transparente */
+  color: var(--estrela);
+}
+
+.calendario__seta svg {
+  width: 26px;
+  height: 26px;
+}
+
+.calendario__tabela {
+  width: 100%;
+  border-collapse: collapse;   /* junta as bordas das células */
+  text-align: center;
+  /* fixed: todas as colunas ficam com a MESMA largura,
+     sem depender do conteúdo de cada uma */
+  table-layout: fixed;
+}
+
+.calendario__tabela th {
+  padding: 14px 0 8px;
+  font-size: 0.85rem;
+  color: var(--estrela-escura);
+  font-weight: 600;
+}
+
+.calendario__tabela td {
+  position: relative;        /* referência para o balão (absolute) */
+  padding: 6px 0;
+  color: var(--noite);
+  height: 52px;
+}
+
+/* Domingos (1ª coluna) com destaque dourado */
+.calendario__tabela td:first-child {
+  color: var(--estrela-escura);
+}
+
+/* O número de cada dia, dentro de um círculo (invisível,
+   só aparece no "hoje" e no foco do teclado) */
+.calendario__dia {
+  position: relative;        /* referência para a bolinha de evento */
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;        /* 50% = círculo */
+}
+
+/* O dia de hoje: círculo dourado. A classe "hoje" é
+   colocada pelo JavaScript. */
+.calendario__tabela td.hoje .calendario__dia {
+  background-color: var(--estrela);
+  color: var(--noite);       /* texto escuro no dourado = boa leitura */
+  font-weight: 700;
+}
+
+/* --- Dias COM EVENTO --- */
+.calendario__tabela td.tem-evento .calendario__dia {
+  font-weight: 700;
+  cursor: help;              /* cursor com "?" indica que há informação */
+}
+
+/* A BOLINHA: um ::after (elemento "fantasma" criado pelo CSS)
+   posicionado logo abaixo do número. */
+.calendario__tabela td.tem-evento .calendario__dia::after {
+  content: "";               /* obrigatório para o ::after aparecer */
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%);   /* centraliza na horizontal */
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--estrela);
+}
+
+/* No "hoje" o círculo já é dourado: a bolinha fica escura */
+.calendario__tabela td.hoje.tem-evento .calendario__dia::after {
+  background-color: var(--noite);
+}
+
+/* --- BALÃO (tooltip) com os eventos do dia --- */
+.calendario__balao {
+  position: absolute;
+  bottom: calc(100% - 4px);  /* logo ACIMA da célula */
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;               /* por cima das outras células */
+  width: 230px;
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  color: var(--linho);
+  background-color: var(--noite);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(27, 31, 59, 0.3);
+
+  /* Escondido até passar o mouse (ou focar pelo teclado).
+     Usamos opacity + visibility (e não display: none) para
+     poder animar a entrada com "transition". */
+  opacity: 0;
+  visibility: hidden;
+  /* Ao ESCONDER, esperamos 0.25s antes de sumir (o último
+     número da transition é o atraso, "delay"). Esse tempinho
+     deixa o mouse "viajar" do dia até o balão sem que ele
+     feche no caminho. */
+  transition: opacity 0.15s 0.25s, visibility 0s 0.4s;
+}
+
+/* COMO O BALÃO FICA ABERTO enquanto o mouse está nele?
+   O balão é FILHO da célula (<td>). Então, com o mouse em
+   cima do balão, o mouse continua "dentro" da célula, e o
+   :hover da célula continua valendo. Além disso, o balão
+   encosta na célula (bottom: calc(100% - 4px)): não há
+   "buraco" entre os dois onde o mouse sairia do hover. */
+
+/* A setinha do balão, apontando para o dia (um quadrado
+   girado 45°, metade escondida atrás do balão) */
+.calendario__balao::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  background-color: var(--noite);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+/* MOSTRAR o balão:
+   :hover        → mouse em cima da célula (ou do balão)
+   :focus-within → algo DENTRO da célula tem foco (teclado ou toque) */
+.calendario__tabela td.tem-evento:hover .calendario__balao,
+.calendario__tabela td.tem-evento:focus-within .calendario__balao {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.15s, visibility 0s;   /* ao ABRIR: sem atraso */
+  z-index: 30;   /* o balão aberto fica por cima de um que esteja fechando */
+}
+
+/* Colunas das PONTAS: o balão centralizado sairia da tela.
+   :nth-child(-n+2) = as 2 primeiras colunas (dom, seg)
+   :nth-child(n+6)  = da 6ª em diante (sex, sáb) */
+.calendario__tabela td:nth-child(-n+2) .calendario__balao {
+  left: 0;
+  transform: none;
+}
+.calendario__tabela td:nth-child(-n+2) .calendario__balao::after {
+  left: 24px;
+}
+.calendario__tabela td:nth-child(n+6) .calendario__balao {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.calendario__tabela td:nth-child(n+6) .calendario__balao::after {
+  left: auto;
+  right: 14px;
+}
+
+/* Cada evento dentro do balão (é um LINK clicável) */
+.calendario__balao-item {
+  display: flex;
+  flex-direction: column;    /* código/cliente em cima, nome embaixo */
+  padding: 8px;
+  margin: 0 -4px;            /* "estica" um pouco: área de clique maior */
+  border-radius: 8px;
+  transition: background-color 0.15s;
+}
+
+/* Destaque ao passar o mouse ou focar pelo teclado */
+.calendario__balao-item:hover,
+.calendario__balao-item:focus-visible {
+  background-color: rgba(244, 241, 234, 0.1);
+}
+
+/* Separador entre eventos, quando houver mais de um no dia.
+   "+" = irmão IMEDIATAMENTE depois: vale do 2º item em diante */
+.calendario__balao-item + .calendario__balao-item {
+  margin-top: 4px;
+  border-top: 1px solid rgba(244, 241, 234, 0.2);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+/* "Abrir pasta ›": discreto, fica dourado no hover */
+.calendario__balao-acao {
+  margin-top: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(244, 241, 234, 0.6);
+  transition: color 0.15s;
+}
+
+.calendario__balao-item:hover .calendario__balao-acao,
+.calendario__balao-item:focus-visible .calendario__balao-acao {
+  color: var(--estrela);
+}
+
+.calendario__balao-item strong {
+  color: var(--estrela);     /* dourado sobre Noite: ótimo contraste */
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+}
+
+/* --- Área do botão --- */
+.painel__acao {
+  text-align: center;
+  padding: 32px 24px;
+  background-color: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  border-top: 4px solid var(--estrela-escura);
+}
+
+.painel__chamada {
+  font-size: 1.3rem;
+  margin-bottom: 8px;
+}
+
+.painel__texto {
+  margin-bottom: 24px;
+}
+
+/* Botão principal (reutilizável em outras páginas) */
+.botao {
+  /* inline-flex: o botão continua "em linha" com o texto,
+     mas os filhos (ícone + texto) ficam lado a lado e
+     alinhados no centro, com um espaço (gap) entre eles. */
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 32px;
+  border-radius: 999px;      /* valor alto = formato de "pílula" */
+  background-color: var(--estrela);
+  color: var(--noite);       /* Noite sobre Estrela: contraste alto */
+  font-weight: 700;
+  font-size: 1.05rem;
+  box-shadow: 0 6px 16px rgba(224, 164, 58, 0.35);
+  transition: background-color 0.2s, color 0.2s, transform 0.2s;
+}
+
+.botao:hover {
+  background-color: var(--noite);
+  color: var(--linho);
+  transform: translateY(-2px);   /* "levanta" um pouquinho */
+}
+
+/* Ícone de pasta dentro do botão */
+.botao__icone {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;            /* o ícone nunca encolhe */
+}
+
+
+/* ------------------------------------------------------------
+   7. FOOTER
+   ------------------------------------------------------------ */
+.rodape {
+  text-align: center;
+  padding: 20px;
+  font-size: 0.85rem;
+  background-color: var(--noite);
+  color: var(--linho);
+}
+
+
+/* ------------------------------------------------------------
+   8. RESPONSIVIDADE
+   @media: as regras abaixo só valem quando a tela tiver
+   até 768px de largura (tablets e celulares).
+   ------------------------------------------------------------ */
+@media (max-width: 768px) {
+  .cabecalho {
+    padding: 10px 16px;
+  }
+
+  /* Esconde o e-mail e o nome em telas pequenas para
+     não apertar o header (continuam no HTML). */
+  .cabecalho__email,
+  .cabecalho__usuario {
+    display: none;
+  }
+
+  .principal {
+    padding: 32px 16px;
+  }
+
+  .marca--grande {
+    --tamanho: 1.6;          /* logo menor no celular */
+  }
+
+  .destaque__titulo {
+    font-size: 1.8rem;
+  }
+
+  /* No celular não cabe lado a lado: o logo fica em cima
+     e os textos embaixo (flex-direction: column). */
+  .destaque {
+    flex-direction: column;
+    gap: 20px;
+    text-align: center;
+  }
+
+  .destaque__textos {
+    text-align: center;
+    border-left: none;                 /* tira a linha vertical... */
+    border-top: 4px solid var(--estrela); /* ...e coloca uma horizontal */
+    padding: 16px 0 0;
+  }
+
+  /* Calendário e botão ficam um embaixo do outro */
+  .painel {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ============================================================
+   A PARTIR DAQUI: ESTILOS DAS PÁGINAS DE PASTAS E EVENTO
+   ============================================================ */
+
+
+/* ------------------------------------------------------------
+   9. ESTRUTURA COMUM DAS PÁGINAS INTERNAS
+   ------------------------------------------------------------ */
+
+/* Limita a largura do conteúdo e centraliza */
+.conteudo {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+/* Trilha (breadcrumb): Página inicial › Pastas › 0190E */
+.trilha ol {
+  display: flex;
+  flex-wrap: wrap;           /* quebra linha se não couber */
+  gap: 8px;
+  list-style: none;
+  font-size: 0.9rem;
+  margin-bottom: 24px;
+}
+
+.trilha a {
+  color: var(--estrela-escura);
+}
+
+.trilha a:hover {
+  text-decoration: underline;
+}
+
+/* ::before cria um "pedaço" de conteúdo ANTES do elemento,
+   sem precisar escrever no HTML. Aqui, a setinha "›" entre
+   os itens. ":not(:first-child)" = todos menos o primeiro. */
+.trilha li:not(:first-child)::before {
+  content: "›";
+  margin-right: 8px;
+  color: var(--estrela);
+}
+
+.trilha [aria-current="page"] {
+  color: var(--noite);
+  font-weight: 600;
+}
+
+.pagina-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.pagina-titulo {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.pagina-subtitulo {
+  font-size: 1rem;
+  font-weight: 500;
+  margin-top: 4px;
+}
+
+.secao-titulo {
+  font-size: 1.2rem;
+  margin-bottom: 16px;
+}
+
+.aviso-vazio {
+  text-align: center;
+  padding: 40px 20px;
+  background-color: var(--branco);
+  border: 2px dashed #E2DCCD;   /* borda tracejada = "espaço vazio" */
+  border-radius: var(--raio);
+}
+
+.aviso-vazio a {
+  color: var(--estrela-escura);
+  text-decoration: underline;
+}
+
+/* Botão com visual "secundário" (contorno, sem fundo) */
+.botao--secundario {
+  background-color: transparent;
+  color: var(--noite);
+  border: 2px solid #E2DCCD;
+  box-shadow: none;
+}
+
+.botao--secundario:hover {
+  background-color: var(--linho);
+  color: var(--noite);
+}
+
+/* <button class="botao"> precisa de alguns ajustes que o <a> não precisa */
+button.botao {
+  border: none;
+  cursor: pointer;
+  font-family: inherit;      /* botões NÃO herdam a fonte por padrão! */
+}
+
+button.botao--secundario {
+  border: 2px solid #E2DCCD;
+}
+
+
+/* ------------------------------------------------------------
+   10. LISTA DE EVENTOS (pastas.html)
+   ------------------------------------------------------------ */
+/* Busca + botão "Novo evento" lado a lado */
+.pagina-topo__acoes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.busca__campo {
+  width: 320px;
+  max-width: 100%;
+  padding: 12px 16px;
+  font: inherit;
+  border: 2px solid #E2DCCD;
+  border-radius: 999px;
+  background-color: var(--branco);
+  transition: border-color 0.2s;
+}
+
+/* :focus = quando o campo está selecionado (cursor nele) */
+.busca__campo:focus {
+  outline: none;
+  border-color: var(--estrela);
+}
+
+/* --- Barra de filtros --- */
+.filtros {
+  display: flex;
+  align-items: flex-end;     /* alinha tudo pela base */
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.filtros__item {
+  display: flex;
+  flex-direction: column;    /* label em cima, campo embaixo */
+  gap: 4px;
+}
+
+.filtros__rotulo {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--estrela-escura);
+  text-transform: uppercase;
+}
+
+.filtros__campo {
+  min-width: 200px;
+  padding: 10px 36px 10px 14px;
+  font: inherit;
+  color: var(--noite);
+  background-color: var(--branco);
+  border: 2px solid #E2DCCD;
+  border-radius: 10px;
+  cursor: pointer;
+  /* setinha própria, igual à do status (mas na cor Noite) */
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%231B1F3B'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 20px;
+  transition: border-color 0.2s;
+}
+
+.filtros__campo:focus {
+  outline: none;
+  border-color: var(--estrela);
+}
+
+/* Filtro em uso: borda e fundo dourados, para o agente
+   perceber que a lista NÃO está mostrando tudo */
+.filtros__campo--ativo {
+  border-color: var(--estrela);
+  background-color: #FBF0DC;
+  font-weight: 600;
+}
+
+.filtros__limpar {
+  padding: 10px 4px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--estrela-escura);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* margin-left: auto empurra o contador para a direita */
+.filtros__contador {
+  margin-left: auto;
+  padding-bottom: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* overflow-x: auto = barra de rolagem lateral SÓ se precisar */
+.tabela-rolagem {
+  overflow-x: auto;
+  background-color: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.tabela-eventos {
+  width: 100%;
+  min-width: 700px;          /* abaixo disso, rola para o lado */
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.tabela-eventos th {
+  font-size: 0.85rem;
+  color: var(--estrela-escura);
+  padding: 16px 20px;
+  border-bottom: 2px solid var(--linho);
+}
+
+.tabela-eventos td {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--linho);
+  color: var(--noite);
+}
+
+/* Linha "acende" ao passar o mouse */
+.tabela-eventos tbody tr:hover {
+  background-color: #FAF8F3;
+}
+
+.tabela-eventos__codigo {
+  font-weight: 700;
+  white-space: nowrap;       /* não quebra o código em 2 linhas */
+}
+
+.tabela-eventos__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.tabela-eventos__link:hover {
+  color: var(--estrela-escura);
+}
+
+.tabela-eventos__icone {
+  width: 22px;
+  height: 22px;
+  color: var(--estrela);            /* pasta dourada (cor Estrela) */
+  flex-shrink: 0;
+}
+
+/* Etiquetas de STATUS (a classe vem do classeDoStatus() do JS) */
+.status {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--branco);
+  white-space: nowrap;
+}
+/* Cores iguais às do SharePoint, que a equipe já conhece */
+.status--orcamento  { background-color: #986F0B; }  /* dourado escuro */
+.status--pre-evento { background-color: #CA5010; }  /* laranja queimado */
+.status--evento     { background-color: #D13438; }  /* vermelho */
+.status--fechamento { background-color: #A4262C; }  /* vinho */
+.status--encerrado  { background-color: #7A7574; }  /* cinza */
+.status--suspenso   { background-color: #0B6A0B; }  /* verde escuro */
+
+/* STATUS EDITÁVEL: um <select> com cara de etiqueta.
+   appearance: none tira o visual padrão do navegador, e
+   desenhamos a nossa própria setinha (▾) com uma imagem
+   SVG escrita direto no CSS ("data URI"). */
+.status--seletor {
+  appearance: none;
+  -webkit-appearance: none;  /* o mesmo, para Safari/Chrome antigos */
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 5px 28px 5px 12px;   /* espaço à direita para a setinha */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 16px;
+  transition: filter 0.2s;
+}
+
+.status--seletor:hover {
+  filter: brightness(1.15);  /* clareia um pouco ao passar o mouse */
+}
+
+/* As opções da lista aberta: fundo branco, texto escuro */
+.status--seletor option {
+  background-color: var(--branco);
+  color: var(--noite);
+}
+
+/* Botão só com ícone (o lápis de editar) */
+.botao-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--cinza-texto);
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.botao-icone:hover {
+  background-color: var(--linho);
+  color: var(--estrela-escura);
+}
+
+.botao-icone__svg {
+  width: 20px;
+  height: 20px;
+}
+
+.tabela-eventos__acoes {
+  text-align: right;
+  width: 60px;
+}
+
+/* Bolinha de PROXIMIDADE (classe vem do calcularProximidade()) */
+.proximidade {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.proximidade--passou    { background-color: #7A7F8C; }
+.proximidade--urgente   { background-color: var(--estrela-escura); }
+.proximidade--atencao   { background-color: #F5C518; }
+.proximidade--tranquilo { background-color: #1E9E4A; }
+
+
+/* ------------------------------------------------------------
+   11. PÁGINA DO EVENTO (evento.html)
+   ------------------------------------------------------------ */
+.evento-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 24px;
+  background-color: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  border-left: 6px solid var(--estrela);
+  padding: 28px 32px;
+  margin-bottom: 32px;
+}
+
+.evento-topo__codigo {
+  font-weight: 700;
+  color: var(--estrela-escura);
+  letter-spacing: 0.05em;    /* espaço entre as letras */
+}
+
+/* A lista de informações (Status / Data / Proximidade) */
+.evento-topo__info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  margin-top: 16px;
+}
+
+.evento-topo__info dt {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--estrela-escura);
+  text-transform: uppercase;
+}
+
+.evento-topo__info dd {
+  color: var(--noite);
+  font-weight: 500;
+  margin-top: 4px;
+}
+
+/* --- Botão Adicionar e seu menu --- */
+.adicionar {
+  position: relative;        /* referência para o menu (absolute) */
+}
+
+.adicionar__opcoes {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;                  /* abre alinhado à direita do botão */
+  z-index: 5;
+  min-width: 290px;
+  padding: 8px;
+  list-style: none;
+  background-color: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: 0 12px 32px rgba(27, 31, 59, 0.18);
+  border-top: 4px solid var(--estrela);
+}
+
+.adicionar__opcao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  color: var(--noite);
+  text-align: left;
+  cursor: pointer;
+}
+
+.adicionar__opcao:hover {
+  background-color: var(--linho);
+}
+
+.adicionar__opcao svg {
+  width: 22px;
+  height: 22px;
+  color: var(--estrela);
+  flex-shrink: 0;
+}
+
+/* margin-left: auto empurra a etiqueta para a direita */
+.adicionar__opcao small {
+  margin-left: auto;
+  font-size: 0.7rem;
+  color: var(--cinza-texto);
+  background-color: var(--linho);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;       /* "Em breve" sempre numa linha só */
+}
+
+/* :disabled = opção desativada (serviço único já criado) */
+.adicionar__opcao:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* --- Grade de cartões (os "botões personalizados") ---
+   repeat(auto-fill, minmax(200px, 1fr)) significa:
+   "crie quantas colunas couberem, cada uma com NO MÍNIMO
+   200px, dividindo o espaço que sobrar igualmente".
+   Resultado: a grade se ajusta sozinha a qualquer tela,
+   sem precisar de @media! */
+.servicos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 20px;
+  list-style: none;
+}
+
+.cartao {
+  position: relative;        /* referência para o botão de excluir */
+  /* Variável LOCAL: cada cor de cartão muda só esta variável,
+     e tudo que usa var(--cor-cartao) muda junto. */
+  --cor-cartao: var(--estrela);
+}
+.cartao--estrela { --cor-cartao: var(--estrela); }
+.cartao--suave   { --cor-cartao: #8A8DA6; }   /* Noite clareado */
+.cartao--escuro  { --cor-cartao: var(--noite); }
+
+.cartao__botao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 24px 20px;
+  border: none;
+  border-top: 5px solid var(--cor-cartao);
+  border-radius: var(--raio);
+  background-color: var(--branco);
+  box-shadow: var(--sombra);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.cartao__botao:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 32px rgba(27, 31, 59, 0.14);
+}
+
+.cartao__icone {
+  width: 36px;
+  height: 36px;
+  color: var(--cor-cartao);
+  margin-bottom: 6px;
+}
+
+.cartao__nome {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--noite);
+  word-break: break-word;    /* nomes longos quebram em vez de vazar */
+}
+
+.cartao__descricao {
+  font-size: 0.85rem;
+}
+
+/* O "×" de excluir: aparece ao passar o mouse no cartão */
+.cartao__excluir {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background-color: var(--linho);
+  color: var(--cinza-texto);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s, background-color 0.2s;
+}
+
+/* Mostra o "×" ao passar o mouse OU ao navegar com Tab
+   (:focus-within = algum elemento DENTRO do cartão tem foco) */
+.cartao:hover .cartao__excluir,
+.cartao:focus-within .cartao__excluir {
+  opacity: 1;
+}
+
+.cartao__excluir:hover {
+  background-color: var(--erro);
+  color: var(--branco);
+}
+
+/* Em telas de toque não existe "passar o mouse":
+   (hover: none) detecta isso e deixa o "×" sempre visível */
+@media (hover: none) {
+  .cartao__excluir {
+    opacity: 1;
+  }
+}
+
+
+/* ------------------------------------------------------------
+   12. JANELA (<dialog>)
+   ------------------------------------------------------------ */
+.janela {
+  /* margin: auto + position fixed (padrão da dialog) = centralizada */
+  margin: auto;
+  width: min(420px, 90vw);   /* o MENOR entre 420px e 90% da tela */
+  padding: 28px;
+  border: none;
+  border-radius: var(--raio);
+  border-top: 5px solid var(--estrela-escura);
+  box-shadow: 0 20px 50px rgba(27, 31, 59, 0.25);
+  max-height: 90vh;          /* em telas baixas, a janela rola */
+  overflow-y: auto;
+}
+
+/* ::backdrop = o fundo escurecido atrás da janela */
+.janela::backdrop {
+  background-color: rgba(27, 31, 59, 0.45);
+}
+
+.janela__titulo {
+  font-size: 1.3rem;
+  margin-bottom: 16px;
+}
+
+.janela__rotulo {
+  display: block;
+  margin-top: 14px;          /* espaço entre um campo e outro */
+  font-weight: 600;
+  color: var(--noite);
+  margin-bottom: 6px;
+}
+
+.janela__campo {
+  width: 100%;
+  padding: 12px 14px;
+  font: inherit;
+  text-transform: uppercase; /* mostra em MAIÚSCULAS enquanto digita */
+  border: 2px solid #E2DCCD;
+  border-radius: 10px;
+}
+
+/* Campos que NÃO devem virar maiúsculas (data e status) */
+.janela__campo--normal {
+  text-transform: none;
+  background-color: var(--branco);
+}
+
+.janela__opcional {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--cinza-texto);
+}
+
+/* Campo com sufixo: o "E" fica grudado à direita do número.
+   O span do "E" é posicionado POR CIMA do campo (absolute). */
+.campo-sufixo {
+  position: relative;
+}
+
+.campo-sufixo .janela__campo {
+  padding-right: 40px;       /* o texto não passa por baixo do "E" */
+}
+
+.campo-sufixo__texto {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);   /* centraliza na vertical */
+  font-weight: 700;
+  color: var(--estrela-escura);
+  pointer-events: none;      /* clicar no "E" clica no campo */
+}
+
+.janela__campo:focus {
+  outline: none;
+  border-color: var(--estrela);
+}
+
+.janela__erro {
+  min-height: 1.5em;         /* reserva espaço: a janela não "pula" */
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: var(--erro);
+}
+
+.janela__acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.janela__acoes .botao {
+  padding: 10px 22px;
+  font-size: 0.95rem;
+}
+
+
+/* ------------------------------------------------------------
+   13. RESPONSIVIDADE DAS PÁGINAS NOVAS
+   ------------------------------------------------------------ */
+@media (max-width: 768px) {
+  .pagina-titulo {
+    font-size: 1.6rem;
+  }
+
+  .pagina-topo__acoes,
+  .busca,
+  .busca__campo {
+    width: 100%;
+  }
+
+  /* Filtros ocupam a largura toda, um embaixo do outro */
+  .filtros__item,
+  .filtros__campo {
+    width: 100%;
+  }
+
+  .filtros__contador {
+    margin-left: 0;
+  }
+
+  .evento-topo {
+    padding: 20px;
+  }
+
+  /* No celular, o menu "Adicionar" abre à esquerda */
+  .adicionar__opcoes {
+    right: auto;
+    left: 0;
+  }
+}
+
+
+/* ------------------------------------------------------------
+   14. ROOMING LIST (rooming.html)
+   ------------------------------------------------------------ */
+
+/* --- Pecinhas reaproveitáveis --- */
+
+/* Etiqueta pequena: "CHD isento", "datas próprias"... */
+.etiqueta {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: var(--estrela);
+  color: var(--noite);
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-style: normal;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.etiqueta--suave {
+  background-color: var(--linho);
+  color: var(--cinza-texto);
+}
+
+/* Texto de alerta (vermelho) */
+.texto-alerta {
+  color: var(--erro);
+  font-weight: 600;
+}
+
+/* Botão-ícone "perigoso" (excluir): fica vermelho no hover */
+.botao-icone--perigo:hover {
+  background-color: #FBE9E7;
+  color: var(--erro);
+}
+
+.botao-icone:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Botão com cara de link: "+ Adicionar taxa" */
+.botao-texto {
+  border: none;
+  background: none;
+  padding: 6px 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--estrela-escura);
+  cursor: pointer;
+}
+
+.botao-texto:hover {
+  text-decoration: underline;
+}
+
+/* Botões menores, usados na barra de ações */
+.rooming-topo__acoes .botao,
+.rooming-barra__acoes .botao {
+  padding: 10px 20px;
+  font-size: 0.95rem;
+}
+
+/* Alinha à direita os números em tabelas */
+.numero {
+  text-align: right;
+  white-space: nowrap;
+}
+
+
+/* --- Topo e barra de ações --- */
+.rooming-topo__acoes,
+.rooming-barra__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.rooming-barra {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.rooming-barra .secao-titulo {
+  margin-bottom: 2px;
+}
+
+.rooming-barra__resumo {
+  font-size: 0.9rem;
+}
+
+
+/* --- Cartões dos quartos ---
+   Mesma técnica da grade de serviços: auto-fill + minmax
+   cria quantas colunas couberem, sem @media. */
+.quartos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+  list-style: none;
+}
+
+.quarto {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+  background-color: var(--branco);
+  border-radius: var(--raio);
+  border-top: 4px solid var(--noite);
+  box-shadow: var(--sombra);
+}
+
+.quarto__cabecalho {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+/* O número do quarto num círculo dourado */
+.quarto__numero {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;       /* centraliza nos dois sentidos */
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: var(--estrela);
+  color: var(--noite);
+  font-weight: 700;
+}
+
+.quarto__titulos {
+  flex: 1;                   /* ocupa o espaço que sobrar */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
+.quarto__titulos .etiqueta {
+  margin-left: 0;
+}
+
+.quarto__categoria {
+  color: var(--noite);
+  font-size: 1.05rem;
+}
+
+.quarto__tipo {
+  color: var(--estrela-escura);
+  font-weight: 600;
+}
+
+.quarto__acoes {
+  display: flex;
+  margin: -6px -8px 0 0;
+}
+
+.quarto__datas,
+.quarto__camas {
+  font-size: 0.9rem;
+}
+
+/* Linha das camas: ícone + texto */
+.quarto__camas {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: -6px;
+  color: var(--noite);
+}
+
+.quarto__camas svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--estrela-escura);
+}
+
+.quarto__hospedes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background-color: #FAF8F3;
+  border-radius: 10px;
+  color: var(--noite);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.quarto__vaga-livre {
+  color: var(--cinza-texto);
+  font-weight: 400;
+}
+
+.quarto__obs {
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+.quarto__valores {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;          /* empurra os valores para o fim do cartão */
+  padding-top: 10px;
+  border-top: 1px solid var(--linho);
+  font-size: 0.85rem;
+}
+
+.quarto__valor {
+  display: flex;
+  flex-direction: column;
+}
+
+.quarto__valor:last-child {
+  text-align: right;
+}
+
+.quarto__valor-rotulo {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.quarto__valor strong {
+  color: var(--noite);
+  font-size: 1rem;
+}
+
+
+/* --- Janelas maiores --- */
+.janela--larga {
+  width: min(820px, 94vw);
+}
+
+.janela--previa {
+  width: min(1100px, 96vw);
+}
+
+/* Grade de campos: 2 colunas */
+.janela__grade {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 20px;
+}
+
+.janela__grade-cheia {
+  grid-column: 1 / -1;       /* da primeira à última coluna */
+}
+
+.janela__dica {
+  margin-top: 6px;
+  font-size: 0.85rem;
+}
+
+.janela__rotulo--pequeno {
+  margin-top: 8px;
+  font-size: 0.85rem;
+}
+
+textarea.janela__campo {
+  resize: vertical;          /* só deixa esticar para baixo */
+}
+
+/* Grupo de campos com título (<fieldset> + <legend>) */
+.grupo {
+  margin-top: 22px;
+  padding: 16px 18px;
+  border: 2px solid var(--linho);
+  border-radius: 12px;
+}
+
+.grupo--sem-borda {
+  margin-top: 0;
+  padding: 0;
+  border: none;
+}
+
+.grupo__titulo {
+  padding: 0 6px;
+  font-weight: 700;
+  color: var(--estrela-escura);
+}
+
+
+/* --- Taxas: [nome] [valor] [tipo] [×] numa linha --- */
+.taxas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.taxa {
+  display: grid;
+  grid-template-columns: 1fr 110px 150px 36px;
+  gap: 8px;
+  align-items: center;
+}
+
+.taxa .janela__campo,
+.tarifas__campo {
+  padding: 8px 10px;
+}
+
+
+/* --- Categorias e tabela de tarifas --- */
+.categorias {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.categoria {
+  padding: 12px;
+  background-color: #FAF8F3;
+  border-radius: 12px;
+}
+
+.categoria__topo {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.categoria__nome {
+  font-weight: 600;
+}
+
+.tarifas {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.tarifas th {
+  text-align: left;
+  color: var(--noite);
+  font-weight: 600;
+  padding: 3px 4px;
+}
+
+.tarifas thead th {
+  font-size: 0.72rem;
+  color: var(--estrela-escura);
+}
+
+.tarifas td {
+  padding: 3px 4px;
+}
+
+
+/* --- Escolha do tipo de quarto (rádios com cara de cartão) ---
+   O <input type="radio"> fica invisível; o <label> inteiro é
+   clicável. :has() = "o label que TEM um rádio marcado" */
+.ocupacoes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.ocupacao {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border: 2px solid #E2DCCD;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.ocupacao input {
+  position: absolute;
+  opacity: 0;                /* invisível, mas continua funcionando */
+}
+
+.ocupacao:hover {
+  border-color: var(--estrela);
+}
+
+.ocupacao:has(input:checked) {
+  border-color: var(--estrela-escura);
+  background-color: #FDF6E9;
+}
+
+/* Foco pelo teclado (setas trocam a opção) */
+.ocupacao:has(input:focus-visible) {
+  outline: 3px solid var(--estrela);
+  outline-offset: 2px;
+}
+
+.ocupacao__pessoas {
+  color: var(--estrela);
+  letter-spacing: 2px;
+  font-size: 0.8rem;
+}
+
+.ocupacao__nome {
+  font-weight: 700;
+  color: var(--noite);
+}
+
+/* Caixinha com a tarifa da combinação escolhida */
+.quarto-tarifa {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  font-size: 0.85rem;
+  padding-bottom: 4px;
+}
+
+.quarto-tarifa .etiqueta {
+  align-self: flex-start;
+  margin-left: 0;
+}
+
+.quarto-tarifa__titulo {
+  font-weight: 700;
+  color: var(--noite);
+}
+
+
+/* --- Vagas de hóspedes --- */
+.vagas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.vaga {
+  padding: 10px 14px 14px;
+  border: none;
+  border-radius: 12px;
+  background-color: #FAF8F3;
+}
+
+.vaga__titulo {
+  font-weight: 700;
+  color: var(--estrela-escura);
+  font-size: 0.85rem;
+}
+
+.vaga__grade {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0 10px;
+}
+
+/* O nome ocupa a linha inteira */
+.vaga__campo-nome {
+  grid-column: 1 / -1;
+}
+
+.vaga .janela__campo {
+  padding: 8px 10px;
+  background-color: var(--branco);
+}
+
+.vaga__nome {
+  text-transform: uppercase;
+}
+
+
+/* --- Prévia --- */
+.previa-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.previa-topo .janela__titulo {
+  margin-bottom: 0;
+}
+
+/* Alternador Cliente | Fornecedor (dois rádios lado a lado) */
+.alternador {
+  display: inline-flex;
+  padding: 4px;
+  border: none;
+  border-radius: 999px;
+  background-color: var(--linho);
+}
+
+.alternador__opcao input {
+  position: absolute;
+  opacity: 0;
+}
+
+.alternador__opcao span {
+  display: block;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.alternador__opcao input:checked + span {
+  background-color: var(--noite);
+  color: var(--linho);
+}
+
+.alternador__opcao input:focus-visible + span {
+  outline: 3px solid var(--estrela);
+}
+
+.previa-resumo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.previa-resumo__item {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background-color: var(--linho);
+  font-size: 0.85rem;
+}
+
+.previa-resumo__item strong {
+  color: var(--noite);
+}
+
+.janela--previa .tabela-rolagem {
+  box-shadow: none;
+  border: 2px solid var(--linho);
+}
+
+.tabela-previa {
+  width: 100%;
+  min-width: 1000px;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  text-align: left;
+}
+
+.tabela-previa th {
+  position: sticky;          /* o cabeçalho "gruda" ao rolar */
+  top: 0;
+  padding: 10px 12px;
+  background-color: var(--noite);
+  color: var(--linho);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.tabela-previa td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--linho);
+  color: var(--noite);
+  vertical-align: top;
+}
+
+.tabela-previa tbody tr:nth-child(even) {
+  background-color: #FAF8F3;
+}
+
+.tabela-previa__camas {
+  min-width: 140px;          /* textos longos quebram em 2 linhas, sem espremer */
+}
+
+.tabela-previa__nomes span {
+  display: block;            /* um hóspede por linha */
+}
+
+.tabela-previa__nomes .etiqueta {
+  display: inline-block;
+}
+
+.linha-alerta td:last-child {
+  color: var(--erro);
+  font-weight: 600;
+}
+
+/* Caixa de totais, alinhada à direita */
+.previa-totais {
+  width: min(380px, 100%);
+  margin: 16px 0 0 auto;     /* margin-left: auto → vai para a direita */
+}
+
+.previa-totais__linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 12px;
+}
+
+.previa-totais__linha dd {
+  font-weight: 600;
+  color: var(--noite);
+}
+
+.previa-totais__linha--taxa {
+  font-size: 0.85rem;
+}
+
+.previa-totais__linha--destaque {
+  margin-top: 4px;
+  border-radius: 10px;
+  background-color: var(--noite);
+  color: var(--linho);
+  font-weight: 700;
+}
+
+.previa-totais__linha--destaque dd {
+  color: var(--estrela);
+  font-size: 1.1rem;
+}
+
+.previa-aviso {
+  margin-top: 8px;
+  text-align: right;
+  font-size: 0.85rem;
+}
+
+
+/* --- Exportar: opções em cartões --- */
+.opcoes-exportar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.opcao-cartao {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 12px;
+  align-items: center;
+  padding: 12px 16px;
+  border: 2px solid #E2DCCD;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.opcao-cartao:has(input:checked) {
+  border-color: var(--estrela-escura);
+  background-color: #FDF6E9;
+}
+
+.opcao-cartao input {
+  grid-row: span 2;          /* o rádio ocupa as 2 linhas */
+  width: 18px;
+  height: 18px;
+  accent-color: var(--estrela-escura);   /* cor do rádio marcado */
+}
+
+.opcao-cartao__titulo {
+  font-weight: 700;
+  color: var(--noite);
+}
+
+.opcao-cartao__texto {
+  font-size: 0.85rem;
+}
+
+
+/* --- Botão "Voltar para os serviços" --- */
+.voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: -8px 0 16px;
+  padding: 8px 16px 8px 12px;
+  border-radius: 999px;
+  background-color: var(--branco);
+  box-shadow: var(--sombra);
+  color: var(--noite);
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.voltar:hover {
+  background-color: var(--noite);
+  color: var(--linho);
+}
+
+.voltar__icone {
+  width: 20px;
+  height: 20px;
+  transition: transform 0.2s;
+}
+
+/* A setinha "anda" para a esquerda no hover */
+.voltar:hover .voltar__icone {
+  transform: translateX(-3px);
+}
+
+/* Botão menor (usado dentro das janelas) */
+.botao--pequeno {
+  padding: 8px 18px;
+  font-size: 0.9rem;
+}
+
+.botao--pequeno .botao__icone {
+  width: 18px;
+  height: 18px;
+}
+
+
+/* --- Importar --- */
+.importar__explicacao {
+  margin-bottom: 12px;
+}
+
+.importar__exemplo {
+  box-shadow: none;
+  border: 2px solid var(--linho);
+  margin-bottom: 10px;
+}
+
+/* A tabelinha de exemplo, com cara de planilha */
+.tabela-exemplo {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.tabela-exemplo th {
+  padding: 6px 10px;
+  background-color: var(--noite);
+  color: var(--linho);
+  text-align: left;
+}
+
+/* As 2 colunas obrigatórias ganham destaque dourado */
+.tabela-exemplo th:nth-child(1),
+.tabela-exemplo th:nth-child(4) {
+  background-color: var(--estrela);
+  color: var(--noite);
+}
+
+.tabela-exemplo td {
+  padding: 6px 10px;
+  border: 1px solid var(--linho);
+  color: var(--noite);
+  min-width: 60px;
+}
+
+.importar__dicas {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 14px;
+  padding-left: 18px;
+  list-style: disc;
+  font-size: 0.85rem;
+}
+
+.importar__rotulo-colar {
+  margin-top: 18px;
+}
+
+.importar__texto {
+  font-family: ui-monospace, Consolas, monospace;   /* letras de mesma largura */
+  font-size: 0.8rem;
+  white-space: pre;          /* não quebra as linhas coladas */
+}
+
+/* O <label> do arquivo parece um link e abre o seletor */
+.importar__escolher {
+  display: inline;
+  padding: 0;
+}
+
+.importar__resultado {
+  margin-top: 14px;
+  font-size: 0.9rem;
+}
+
+.importar__ok {
+  color: #1E7A3E;
+  font-weight: 600;
+}
+
+.importar__problemas {
+  max-height: 140px;
+  overflow-y: auto;
+  margin-top: 4px;
+  padding-left: 18px;
+  list-style: disc;
+  font-size: 0.85rem;
+}
+
+
+/* --- Celular --- */
+@media (max-width: 768px) {
+  .janela__grade,
+  .vaga__grade {
+    grid-template-columns: 1fr;
+  }
+
+  .ocupacoes {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .taxa {
+    grid-template-columns: 1fr 80px;
+  }
+
+  .rooming-topo__acoes,
+  .rooming-barra__acoes {
+    width: 100%;
+  }
+}
+
+
+/* ------------------------------------------------------------
+   15. LOGIN, USUÁRIOS E AVISOS (banco de dados)
+   ------------------------------------------------------------ */
+
+/* Página protegida: o conteúdo fica invisível até o sessao.js
+   confirmar o login (classe "liberada"). visibility (e não
+   display) mantém o espaço: a página não "pula" ao aparecer. */
+.pagina-protegida:not(.liberada) .principal {
+  visibility: hidden;
+}
+
+/* Botão "Sair" no cabeçalho */
+.cabecalho__sair {
+  padding: 6px 14px;
+  border: 1px solid rgba(244, 241, 234, 0.35);
+  border-radius: 999px;
+  background: none;
+  color: var(--linho);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.cabecalho__sair:hover {
+  background-color: var(--estrela);
+  border-color: var(--estrela);
+  color: var(--noite);
+}
+
+
+/* --- Aviso no canto: Salvando... / Salvo ✓ / erro --- */
+.aviso-sistema {
+  position: fixed;           /* fica parado mesmo rolando a página */
+  right: 20px;
+  bottom: 20px;
+  z-index: 100;
+  max-width: min(420px, 90vw);
+  padding: 12px 18px;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(27, 31, 59, 0.25);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.aviso-sistema--salvando { background-color: var(--noite); color: var(--linho); }
+.aviso-sistema--salvo    { background-color: #1E7A3E;      color: var(--branco); }
+.aviso-sistema--erro     { background-color: var(--erro);  color: var(--branco); }
+
+
+/* --- Página de login --- */
+.pagina-login {
+  background-color: var(--linho);
+}
+
+.login {
+  flex: 1;                   /* ocupa o espaço e empurra o rodapé */
+  display: grid;
+  place-items: center;
+  padding: 40px 20px;
+}
+
+.login__cartao {
+  width: min(440px, 100%);
+  padding: 36px 36px 32px;
+  background-color: var(--branco);
+  border-radius: var(--raio);
+  border-top: 5px solid var(--estrela);
+  box-shadow: var(--sombra);
+}
+
+.login__marca {
+  --tamanho: 1.5;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.login__titulo {
+  text-align: center;
+  font-size: 1.3rem;
+  margin-bottom: 20px;
+}
+
+.login__mensagem {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.login__mensagem--info,
+.login__mensagem--aviso   { background-color: #FDF6E9; color: var(--estrela-escura); }
+.login__mensagem--sucesso { background-color: #E6F4EA; color: #1E7A3E; }
+.login__mensagem--erro    { background-color: #FBE9E7; color: var(--erro); }
+
+/* Abas Entrar | Criar conta */
+.login__abas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 999px;
+  background-color: var(--linho);
+  margin-bottom: 8px;
+}
+
+.login__aba {
+  padding: 8px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--cinza-texto);
+  cursor: pointer;
+}
+
+.login__aba[aria-selected="true"] {
+  background-color: var(--noite);
+  color: var(--linho);
+}
+
+.login__form {
+  display: flex;
+  flex-direction: column;
+}
+
+.login__botao {
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.login__link {
+  align-self: center;
+  margin-top: 10px;
+  font-size: 0.9rem;
+}
+
+
+/* --- Página de usuários --- */
+.usuarios__filtro {
+  margin-bottom: 16px;
+}
+
+.usuarios__filtro b {
+  color: var(--estrela-escura);
+}
+
+.alternador__opcao input:checked + span b {
+  color: var(--estrela);
+}
+
+.tabela-usuarios__nome {
+  font-weight: 600;
+}
+
+.tabela-usuarios__papel {
+  min-width: 150px;
+}
+
+.tabela-usuarios__acoes {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tabela-usuarios__acoes .botao {
+  margin-left: 8px;
+  box-shadow: none;
+}
+
+.tabela-usuarios__excluir {
+  margin-left: 14px;
+  color: var(--erro);
+}
+
+/* Etiqueta da situação */
+.situacao {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.situacao--pendente  { background-color: #FDF6E9; color: var(--estrela-escura); }
+.situacao--ativo     { background-color: #E6F4EA; color: #1E7A3E; }
+.situacao--bloqueado { background-color: #FBE9E7; color: var(--erro); }
+
+.usuarios__legenda {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+  font-size: 0.85rem;
+}
+
+.usuarios__legenda dt {
+  font-weight: 700;
+  color: var(--noite);
+}
+
+@media (max-width: 768px) {
+  .cabecalho__usuario {
+    display: none;           /* no celular, só o botão Sair */
+  }
+
+  .login__cartao {
+    padding: 28px 22px;
+  }
+}
+
+
+/* ------------------------------------------------------------
+   16. ENVIO DOS DADOS ANTIGOS DO NAVEGADOR (migracao.js)
+   ------------------------------------------------------------ */
+.envio {
+  max-width: 1100px;
+  margin: 0 auto 32px;
+  padding: 20px 24px;
+  background-color: var(--branco);
+  border-left: 5px solid var(--estrela);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.envio__titulo {
+  font-size: 1.15rem;
+  margin-bottom: 6px;
+}
+
+.envio__lista {
+  list-style: none;
+  margin: 14px 0;
+  max-height: 220px;         /* muitos eventos: a lista rola */
+  overflow-y: auto;
+}
+
+.envio__lista li {
+  padding: 4px 0;
+}
+
+.envio__resultado {
+  font-weight: 600;
+}
+
+.envio__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 12px;
+}

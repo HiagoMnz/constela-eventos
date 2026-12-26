@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 15 385 375" fill="none">
+  <!-- Ícone Constela (versão negativa, para fundos escuros): estrelas ligadas formando um "C" + estrela dourada -->
+  <line x1="195" y1="48" x2="188" y2="365" stroke="#4A4F72" stroke-width="7"/>
+  <polyline points="275,95 195,48 90,95 45,200 83,312 188,365 308,327"
+            stroke="#F4F1EA" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+  <g fill="#F4F1EA">
+    <circle cx="195" cy="48" r="14"/>
+    <circle cx="90" cy="95" r="13"/>
+    <circle cx="45" cy="200" r="18"/>
+    <circle cx="83" cy="312" r="13"/>
+    <circle cx="188" cy="365" r="14"/>
+    <circle cx="308" cy="327" r="18"/>
+  </g>
+  <path d="M315,25 Q319,96 390,100 Q319,104 315,175 Q311,104 240,100 Q311,96 315,25Z" fill="#E0A43A"/>
+</svg>
