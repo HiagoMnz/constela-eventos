@@ -1002,6 +1002,8 @@ button.botao--secundario {
 
 /* overflow-x: auto = barra de rolagem lateral SÓ se precisar */
 .tabela-rolagem {
+  position: relative;        /* prende aqui dentro os textos ocultos (position: absolute);
+                                sem isso, a página inteira rolava de lado no celular */
   overflow-x: auto;
   background-color: var(--branco);
   border-radius: var(--raio);
@@ -2464,6 +2466,8 @@ textarea.janela__campo {
 
 /* --- Página de usuários --- */
 .usuarios__filtro {
+  flex-wrap: wrap;           /* no celular, as opções podem descer de linha */
+  border-radius: 24px;
   margin-bottom: 16px;
 }
 
@@ -2574,4 +2578,32 @@ textarea.janela__campo {
   align-items: center;
   gap: 16px;
   margin-top: 12px;
+}
+
+
+/* ============================================================
+   FAIXA DO MODO DEMONSTRAÇÃO (demo.js)
+   ============================================================ */
+.faixa-demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 16px;
+  padding: 8px 16px;
+  background: #fff3d6;
+  color: #1b1f3b;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.faixa-demo__botao {
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
 }

@@ -21,7 +21,9 @@
    Em todo o site, usamos "banco.from('eventos')..." etc.
    ------------------------------------------------------------ */
 const CONFIGURADO = !SUPABASE_URL.includes('SEU-PROJETO') && !SUPABASE_CHAVE_PUBLICA.includes('COLE-AQUI');
-const banco = CONFIGURADO ? supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA) : null;
+// Sem config.js preenchido, usa o banco de demonstração (demo.js)
+const banco = CONFIGURADO ? supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA) : criarBancoDemo();
+if (!CONFIGURADO) mostrarFaixaDemo();
 
 // O perfil de quem está logado: { id, nome, email, papel, status }
 let USUARIO = null;
@@ -40,18 +42,13 @@ let USUARIO = null;
    no banco (RLS); esconder aqui é só para a tela ficar certa.
    ------------------------------------------------------------ */
 async function exigirLogin({ somenteAdmin = false } = {}) {
-  if (!CONFIGURADO) {
-    window.location.href = 'login.html';
-    return new Promise(() => {});        // "trava" aqui: a página vai mudar
-  }
-
   // Tem sessão (crachá)?
   const { data } = await banco.auth.getSession();
   if (!data.session) {
     // Guarda a página atual para voltar a ela depois do login
     const voltar = encodeURIComponent(window.location.pathname.split('/').pop() + window.location.search);
     window.location.href = `login.html?voltar=${voltar}`;
-    return new Promise(() => {});
+    return new Promise(() => {});        // "trava" aqui: a página vai mudar
   }
 
   // Busca o perfil (papel e situação)

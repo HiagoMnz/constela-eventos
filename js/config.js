@@ -15,5 +15,7 @@
       (sb_secret_...). Ela passa por cima de todas as regras:
       quem a tivesse poderia ler e apagar TUDO.
    ============================================================ */
+// Enquanto estiver com os textos abaixo, o site roda no modo
+// demonstração (js/demo.js), com dados fictícios.
 const SUPABASE_URL = 'https://SEU-PROJETO.supabase.co';
 const SUPABASE_CHAVE_PUBLICA = 'COLE-AQUI';

@@ -24,9 +24,10 @@ function mostrarMensagem(texto, tipo = 'info') {
   mensagem.hidden = !texto;
 }
 
-// Sem config.js preenchido, nada funciona: avisamos
+// Na demonstração, o e-mail já vem preenchido e qualquer senha serve
 if (!CONFIGURADO) {
-  mostrarMensagem('O banco ainda não foi configurado: preencha o arquivo js/config.js.', 'erro');
+  document.querySelector('#entrar-email').value = DEMO_EMAIL;
+  mostrarMensagem('Demonstração: digite qualquer senha para entrar. Não use uma senha sua.');
 }
 
 
@@ -90,7 +91,6 @@ function paginaDeDestino() {
 
 // Já está logado e ativo? Vai direto para o sistema
 async function conferirSessaoAberta() {
-  if (!CONFIGURADO) return;
   const { data } = await banco.auth.getSession();
   if (!data.session) return;
   const situacao = await situacaoDoPerfil(data.session.user.id);
@@ -136,7 +136,6 @@ formularios.entrar.addEventListener('submit', async (e) => {
   const senha = document.querySelector('#entrar-senha').value;
   erro.textContent = '';
 
-  if (!CONFIGURADO) return;
   if (!email || !senha) { erro.textContent = 'Preencha e-mail e senha.'; return; }
 
   ocupado(formularios.entrar, true, 'Entrando...');
@@ -174,7 +173,6 @@ formularios.cadastro.addEventListener('submit', async (e) => {
   const senha2 = document.querySelector('#cadastro-senha2').value;
   erro.textContent = '';
 
-  if (!CONFIGURADO) return;
   if (!nome || !email || !senha) { erro.textContent = 'Preencha todos os campos.'; return; }
   if (senha.length < 8) { erro.textContent = 'A senha precisa ter pelo menos 8 caracteres.'; return; }
   if (senha !== senha2) { erro.textContent = 'As senhas não são iguais.'; return; }
@@ -222,7 +220,6 @@ formularios.esqueci.addEventListener('submit', async (e) => {
   const erro = document.querySelector('#erro-esqueci');
   const email = document.querySelector('#esqueci-email').value.trim();
   erro.textContent = '';
-  if (!CONFIGURADO) return;
   if (!email) { erro.textContent = 'Digite seu e-mail.'; return; }
 
   // Endereço da página nova-senha.html, no mesmo site

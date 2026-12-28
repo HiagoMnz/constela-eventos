@@ -2,6 +2,8 @@
 
 Sistema web para organizar a operação de eventos corporativos: calendário, pastas por evento e **rooming list** (a lista de quem dorme em qual quarto de hotel).
 
+**[Abrir a demonstração](https://hiagomnz.github.io/constela-eventos/)** · abre direto no sistema, sem conta e com dados fictícios.
+
 Trabalho com logística de eventos e criei este projeto a partir de um problema da minha rotina: as informações de hospedagem costumam ficar espalhadas em planilhas, com conferência manual e risco de versões diferentes.
 
 ![Tela de uma rooming list, com o resumo do hotel e os cartões dos quartos](docs/telas/rooming.png)
@@ -37,6 +39,10 @@ Trabalho com logística de eventos e criei este projeto a partir de um problema 
 
 ## Como rodar
 
+**Modo demonstração:** baixe o projeto e abra `index.html` no navegador. Enquanto `js/config.js` não tiver um projeto Supabase, o site usa um banco simulado no próprio navegador ([`js/demo.js`](js/demo.js)). Os dados são fictícios e somem ao fechar a aba.
+
+**Com banco de dados e login de verdade:**
+
 1. Crie um projeto no [Supabase](https://supabase.com).
 2. No SQL Editor, rode [`supabase/esquema.sql`](supabase/esquema.sql). Para ter eventos fictícios de teste, rode também [`supabase/exemplos.sql`](supabase/exemplos.sql).
 3. Em [`js/config.js`](js/config.js), coloque a URL e a chave **pública** do seu projeto. Nunca use a chave secreta.
@@ -50,6 +56,7 @@ Trabalho com logística de eventos e criei este projeto a partir de um problema 
 | `css/style.css` | Estilos do site |
 | `js/dados.js` | Leitura e gravação no banco |
 | `js/sessao.js` | Conexão, login e avisos |
+| `js/demo.js` | Banco simulado do modo demonstração |
 | `js/rooming*.js` | Rooming list, importação, planilha modelo e PDF |
 | `js/juntar-rooming.js` | Junção de edições simultâneas |
 | `supabase/` | Tabelas e regras de acesso |
@@ -61,7 +68,6 @@ Desenvolvi o projeto com o apoio do Claude, da Anthropic, para escrever e testar
 ## Próximos passos
 
 - Malha aérea: voos e passageiros de cada evento (em desenvolvimento)
-- Publicação do site
 
 ## Autor
 
