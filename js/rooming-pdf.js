@@ -14,20 +14,10 @@
      'cliente'    → valores cobrados do cliente
      'fornecedor' → valores pagos ao hotel
      'sem'        → só quartos e hóspedes (para o hotel)
+
+   Cores, cabeçalho e rodapé ficam no pdf-comum.js.
    ============================================================ */
 
-
-// Cores da marca no formato que o jsPDF entende: [R, G, B]
-const PDF_CORES = {
-  noite: [27, 31, 59],
-  estrela: [224, 164, 58],
-  estrelaEscura: [140, 98, 22],
-  linho: [244, 241, 234],
-  cinza: [91, 94, 115],
-  borda: [226, 220, 205],
-  zebra: [250, 248, 243],     // fundo das linhas alternadas
-  alerta: [179, 38, 30],
-};
 
 const PDF_MODOS = {
   cliente: 'Valores do cliente',
@@ -36,58 +26,7 @@ const PDF_MODOS = {
 };
 
 const LARGURA = 297;
-const MARGEM = 12;
-
-
-/* ------------------------------------------------------------
-   CABEÇALHO (repetido em todas as páginas)
-   Faixa "noite" com a estrela, o nome da marca e o título.
-   ------------------------------------------------------------ */
-function desenharCabecalhoPdf(doc, modo) {
-  doc.setFillColor(...PDF_CORES.noite);   // "..." espalha [R,G,B] em R, G, B
-  doc.rect(0, 0, LARGURA, 22, 'F');       // 'F' = preenchido (Fill)
-
-  desenharEstrela(doc, 19, 11, 7);
-
-  doc.setFont('times', 'bold');
-  doc.setFontSize(17);
-  doc.setTextColor(...PDF_CORES.linho);
-  doc.text('Constela', 29, 11.5);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
-  doc.setTextColor(...PDF_CORES.estrela);
-  doc.text('E V E N T O S', 29.3, 16);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14);
-  doc.setTextColor(...PDF_CORES.linho);
-  doc.text('ROOMING LIST', LARGURA - MARGEM, 11, { align: 'right' });
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...PDF_CORES.estrela);
-  doc.text(PDF_MODOS[modo].toUpperCase(), LARGURA - MARGEM, 16, { align: 'right' });
-}
-
-/*
-  A estrela de 4 pontas da marca, desenhada com linhas.
-  São 8 pontos em volta do centro: um "longe" (ponta) e um
-  "perto" (cintura), alternando, a cada 45°.
-  Math.cos/Math.sin transformam ângulo em posição (x, y).
-*/
-function desenharEstrela(doc, cx, cy, raio) {
-  const pontos = [];
-  for (let i = 0; i < 8; i++) {
-    const angulo = (Math.PI / 4) * i - Math.PI / 2;     // começa no topo
-    const r = i % 2 === 0 ? raio : raio * 0.22;
-    pontos.push([cx + r * Math.cos(angulo), cy + r * Math.sin(angulo)]);
-  }
-  // doc.lines quer o 1º ponto e depois os "passos" de um ponto ao outro
-  const passos = pontos.slice(1).map((p, i) => [p[0] - pontos[i][0], p[1] - pontos[i][1]]);
-  doc.setFillColor(...PDF_CORES.estrela);
-  doc.lines(passos, pontos[0][0], pontos[0][1], [1, 1], 'F', true);
-}
+const MARGEM = MARGEM_PDF;
 
 
 /* ------------------------------------------------------------
@@ -224,32 +163,6 @@ function montarTabelaPdf(modo) {
 
 
 /* ------------------------------------------------------------
-   RODAPÉ (em todas as páginas): contato + "Página X de Y"
-   Só dá para escrever "de Y" no FIM, quando já sabemos
-   quantas páginas existem. Por isso passamos por cada
-   página depois de tudo pronto (doc.setPage).
-   ------------------------------------------------------------ */
-function desenharRodapesPdf(doc) {
-  const total = doc.internal.getNumberOfPages();
-  const agora = new Date();
-  const geradoEm = `${agora.toLocaleDateString('pt-BR')} ${agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
-
-  for (let pagina = 1; pagina <= total; pagina++) {
-    doc.setPage(pagina);
-    doc.setDrawColor(...PDF_CORES.borda);
-    doc.setLineWidth(0.3);
-    doc.line(MARGEM, 200, LARGURA - MARGEM, 200);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
-    doc.setTextColor(...PDF_CORES.cinza);
-    doc.text(`Constela Eventos · eventos@constela.com.br · Gerado em ${geradoEm}`, MARGEM, 204);
-    doc.text(`Página ${pagina} de ${total}`, LARGURA - MARGEM, 204, { align: 'right' });
-  }
-}
-
-
-/* ------------------------------------------------------------
    A FUNÇÃO PRINCIPAL (chamada pelo botão "Baixar PDF")
    ------------------------------------------------------------ */
 function gerarPdfRooming(modo) {
@@ -294,7 +207,7 @@ function gerarPdfRooming(modo) {
     },
     columnStyles: larguras,
     // Roda a cada página nova: desenha o cabeçalho com a marca
-    didDrawPage: () => desenharCabecalhoPdf(doc, modo),
+    didDrawPage: () => desenharCabecalhoPdf(doc, 'ROOMING LIST', PDF_MODOS[modo]),
   });
 
   // --- Totais (só nas versões com valores) ---
@@ -329,7 +242,7 @@ function gerarPdfRooming(modo) {
           dado.cell.styles.fontSize = 7.5;
         }
       },
-      didDrawPage: () => desenharCabecalhoPdf(doc, modo),
+      didDrawPage: () => desenharCabecalhoPdf(doc, 'ROOMING LIST', PDF_MODOS[modo]),
     });
   }
 

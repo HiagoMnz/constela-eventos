@@ -45,6 +45,7 @@
   <script src="js/sessao.js" defer></script>
   <script src="js/comum.js" defer></script>
   <script src="js/dados.js" defer></script>
+  <script src="js/estrutura-calculos.js" defer></script>
   <script src="js/evento.js" defer></script>
 </head>
 <!-- pagina-protegida: o conteúdo só aparece depois do login (sessao.js) -->
@@ -176,7 +177,8 @@
 
   <!--
     ==========================================================
-    JANELA "NOVA PASTA"
+    JANELA QUE PEDE O NOME (pasta nova ou estrutura nova)
+    Os textos daqui são trocados pelo JS (JANELAS_DE_NOME).
     <dialog> é a tag nativa do HTML para janelas (modais).
     O navegador já cuida de: escurecer o fundo, prender o
     foco dentro da janela e fechar com Esc. Nada de
@@ -186,11 +188,11 @@
     o formulário FECHA a janela em vez de recarregar a página.
     ==========================================================
   -->
-  <dialog class="janela" id="janela-pasta" aria-labelledby="janela-pasta-titulo">
-    <form method="dialog" id="form-pasta">
-      <h2 class="janela__titulo" id="janela-pasta-titulo">Nova pasta</h2>
+  <dialog class="janela" id="janela-nome" aria-labelledby="janela-nome-titulo">
+    <form method="dialog" id="form-nome">
+      <h2 class="janela__titulo" id="janela-nome-titulo">Nova pasta</h2>
 
-      <label for="nome-pasta" class="janela__rotulo">Nome da pasta</label>
+      <label for="nome-servico" class="janela__rotulo" id="rotulo-nome">Nome da pasta</label>
       <!--
         - required: o navegador não deixa enviar vazio.
         - maxlength: limita o tamanho do nome.
@@ -199,7 +201,7 @@
         - autocomplete="off": desliga as sugestões do
           navegador (para aparecerem só as nossas).
       -->
-      <input type="text" id="nome-pasta" class="janela__campo"
+      <input type="text" id="nome-servico" class="janela__campo"
              required maxlength="60" autocomplete="off"
              list="sugestoes-pastas" placeholder="Ex.: CONTRATOS">
 
@@ -207,16 +209,15 @@
       <datalist id="sugestoes-pastas"></datalist>
 
       <!-- Mensagem de erro (ex.: pasta repetida) -->
-      <p class="janela__erro" id="erro-pasta" aria-live="polite"></p>
+      <p class="janela__erro" id="erro-nome" aria-live="polite"></p>
 
       <div class="janela__acoes">
         <!--
-          value="cancelar": o JS sabe qual botão fechou a
-          janela. formnovalidate: cancelar não exige o campo
-          preenchido.
+          type="button" no Cancelar: a tecla Enter aciona o
+          PRIMEIRO botão de envio, que assim é o de criar.
         -->
-        <button type="submit" value="cancelar" formnovalidate class="botao botao--secundario">Cancelar</button>
-        <button type="submit" value="criar" class="botao">Criar pasta</button>
+        <button type="button" class="botao botao--secundario" id="cancelar-nome">Cancelar</button>
+        <button type="submit" value="criar" class="botao" id="criar-nome">Criar pasta</button>
       </div>
     </form>
   </dialog>

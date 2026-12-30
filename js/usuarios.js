@@ -19,6 +19,14 @@ let PERFIS = [];
 
 const ROTULOS_SITUACAO = { pendente: 'Pendente', ativo: 'Ativo', bloqueado: 'Bloqueado' };
 
+// Célula com o nome da coluna: no celular a tabela vira cartões, e
+// o CSS mostra esse nome ao lado do valor (data-rotulo)
+function criarCelula(rotulo, texto) {
+  const celula = criar('td', '', texto);
+  celula.dataset.rotulo = rotulo;
+  return celula;
+}
+
 // Atalho para criar elementos (texto sempre com textContent)
 function criar(tag, classe, texto) {
   const el = document.createElement(tag);
@@ -77,11 +85,11 @@ function criarLinhaUsuario(perfil) {
   if (souEu) celulaNome.appendChild(criar('span', 'etiqueta etiqueta--suave', 'você'));
   linha.appendChild(celulaNome);
 
-  linha.appendChild(criar('td', '', perfil.email));
+  linha.appendChild(criar('td', 'tabela-usuarios__email', perfil.email));
 
   // Permissão: <select> (desligado na própria linha: o banco
   // também não deixa o admin mudar o próprio papel)
-  const celulaPapel = criar('td');
+  const celulaPapel = criarCelula('Permissão');
   const seletor = criar('select', 'filtros__campo tabela-usuarios__papel');
   seletor.setAttribute('aria-label', `Permissão de ${perfil.nome || perfil.email}`);
   [['agente', 'Agente'], ['admin', 'Administrador']].forEach(([valor, rotulo]) => {
@@ -103,12 +111,12 @@ function criarLinhaUsuario(perfil) {
   linha.appendChild(celulaPapel);
 
   // Situação: etiqueta colorida
-  const celulaSituacao = criar('td');
+  const celulaSituacao = criarCelula('Situação');
   celulaSituacao.appendChild(criar('span', `situacao situacao--${perfil.status}`, ROTULOS_SITUACAO[perfil.status]));
   linha.appendChild(celulaSituacao);
 
   // Data do cadastro (dd/mm/aaaa)
-  linha.appendChild(criar('td', '', new Date(perfil.criado_em).toLocaleDateString('pt-BR')));
+  linha.appendChild(criarCelula('Cadastro', new Date(perfil.criado_em).toLocaleDateString('pt-BR')));
 
   // Ações
   const celulaAcoes = criar('td', 'tabela-usuarios__acoes');

@@ -7,7 +7,7 @@
    4. Os serviços do evento (vêm do banco)
    5. Desenha os cartões dos serviços
    6. Botão "Adicionar" e seu menu de opções
-   7. Janela "Nova pasta"
+   7. Janela que pede o nome (pasta nova, estrutura nova)
    ============================================================ */
 
 
@@ -53,8 +53,8 @@ function mostrarDadosDoEvento() {
      icone    → desenho em SVG
      cor      → cor de destaque do cartão (classe CSS)
      unico    → true = só pode existir UM por evento
-                (a Rooming List NÃO é única: um evento pode
-                usar vários hotéis, uma rooming para cada)
+                (Rooming List e Estrutura NÃO são únicas: um
+                evento pode ter vários hotéis ou orçamentos)
      emBreve  → true = ainda sem funcionalidade
 
    Para criar um tipo novo no futuro, basta adicionar aqui:
@@ -79,18 +79,18 @@ const TIPOS = {
   },
   estrutura: {
     rotulo: 'Estrutura de Evento',
-    descricao: 'Espaços, montagem e equipamentos',
+    descricao: 'Proposta, serviços e fechamento',
     cor: 'suave',
-    unico: true,
-    emBreve: true,
+    unico: false,
+    emBreve: false,
     icone: '<path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/>',
   },
   malha: {
     rotulo: 'Malha Aérea',
-    descricao: 'Voos e passageiros',
+    descricao: 'Chegadas e saídas',
     cor: 'escuro',
     unico: true,
-    emBreve: true,
+    emBreve: false,
     icone: '<path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>',
   },
   contatos: {
@@ -118,6 +118,13 @@ let servicos = [];
 // Dados das rooming lists deste evento (para o resumo dos cartões)
 // { idDoServico: { hotel, quartos, ... } }
 let roomingsDoEvento = {};
+
+// Totais da malha aérea: { in: 490, out: 446 }
+// (null = o evento não tem malha, ou não deu para contar)
+let totaisDaMalha = null;
+
+// O mesmo para as estruturas: { idDoServico: { fase, blocos, ... } }
+let estruturasDoEvento = {};
 
 
 /* ------------------------------------------------------------
@@ -209,8 +216,22 @@ function criarCartao(servico) {
 /*
   Texto pequeno do cartão. Para a Rooming List, mostramos um
   resumo: "12 quartos · 30 hóspedes" (carregado no início).
+  Para a Estrutura, a fase e o total do cliente: assim dá para
+  comparar dois orçamentos sem abrir nenhum.
 */
 function descricaoDoCartao(servico, tipo) {
+  if (servico.tipo === 'malha' && totaisDaMalha) {
+    const { in: chegadas, out: saidas } = totaisDaMalha;
+    if (chegadas + saidas === 0) return 'Clique para montar a malha';
+    return `${chegadas} ${chegadas === 1 ? 'chegada' : 'chegadas'} · ${saidas} ${saidas === 1 ? 'saída' : 'saídas'}`;
+  }
+  if (servico.tipo === 'estrutura') {
+    const estrutura = estruturasDoEvento[servico.id];
+    if (!estrutura) return tipo.descricao;
+    // buscarFase e calcularGeral ficam no estrutura-calculos.js
+    const { total } = calcularGeral(estrutura, 'cliente');
+    return `${buscarFase(estrutura.fase).rotulo} · ${formatarMoeda(total)}`;
+  }
   if (servico.tipo !== 'rooming') return tipo.descricao;
 
   const rooming = roomingsDoEvento[servico.id];
@@ -232,6 +253,16 @@ function enderecoDaRooming(servico) {
   return `rooming.html?evento=${encodeURIComponent(idEvento)}&rooming=${servico.id}`;
 }
 
+// Endereço da página da Estrutura do evento (mesma ideia)
+function enderecoDaEstrutura(servico) {
+  return `estrutura.html?evento=${encodeURIComponent(idEvento)}&estrutura=${servico.id}`;
+}
+
+// Endereço da página da Malha Aérea (mesma ideia)
+function enderecoDaMalha(servico) {
+  return `malha.html?evento=${encodeURIComponent(idEvento)}&malha=${servico.id}`;
+}
+
 // O que acontece ao clicar num cartão
 function abrirServico(servico) {
   const tipo = TIPOS[servico.tipo];
@@ -240,6 +271,10 @@ function abrirServico(servico) {
   } else if (servico.tipo === 'rooming') {
     // window.location.href = "vá para este endereço"
     window.location.href = enderecoDaRooming(servico);
+  } else if (servico.tipo === 'estrutura') {
+    window.location.href = enderecoDaEstrutura(servico);
+  } else if (servico.tipo === 'malha') {
+    window.location.href = enderecoDaMalha(servico);
   } else {
     alert(`Em breve: aqui vamos abrir a pasta "${servico.nome}" e ver os arquivos.`);
   }
@@ -256,6 +291,14 @@ async function excluirServico(servico) {
     }
   }
 
+  if (servico.tipo === 'estrutura') {
+    aviso += '\n\nTodos os serviços e valores cadastrados nela também serão apagados.';
+  }
+
+  if (servico.tipo === 'malha') {
+    aviso += '\n\nTodas as chegadas e saídas cadastradas nela também serão apagadas.';
+  }
+
   // confirm() abre uma janelinha com OK/Cancelar e devolve true/false
   const certeza = confirm(aviso);
   if (!certeza) return;
@@ -267,6 +310,8 @@ async function excluirServico(servico) {
     // Mantém na tela todos, MENOS o que tem esse id
     servicos = servicos.filter((s) => s.id !== servico.id);
     delete roomingsDoEvento[servico.id];
+    if (servico.tipo === 'malha') totaisDaMalha = null;
+    delete estruturasDoEvento[servico.id];
     mostrarServicos();
     avisar('salvo');
   } catch {
@@ -330,8 +375,8 @@ function montarOpcoes() {
 
     opcao.addEventListener('click', async () => {
       abrirOpcoes(false);
-      if (chave === 'pasta') {
-        abrirJanelaPasta();               // pasta precisa de um nome
+      if (JANELAS_DE_NOME[chave]) {
+        abrirJanelaNome(chave);           // pasta e estrutura precisam de um nome
         return;
       }
       botaoAdicionar.disabled = true;     // evita criar dois com clique duplo
@@ -340,6 +385,7 @@ function montarOpcoes() {
         // Rooming: já abre a página dela (lá, a janela "Dados do
         // hotel" abre sozinha, porque ainda não há hotel)
         if (chave === 'rooming') window.location.href = enderecoDaRooming(novo);
+        if (chave === 'malha') window.location.href = enderecoDaMalha(novo);
       } catch {
         // o aviso de erro já apareceu (tratarErro, no sessao.js)
       } finally {
@@ -354,7 +400,7 @@ function montarOpcoes() {
 
 /*
   Serviços "únicos" que já existem ficam DESATIVADOS no menu
-  (não dá para criar 2 Rooming Lists no mesmo evento).
+  (não dá para criar 2 Malhas Aéreas no mesmo evento).
   .some() devolve true se PELO MENOS UM item cumprir a condição.
 */
 function atualizarOpcoes() {
@@ -367,12 +413,39 @@ function atualizarOpcoes() {
 
 
 /* ------------------------------------------------------------
-   7. JANELA "NOVA PASTA"
+   7. JANELA QUE PEDE O NOME
+   A mesma janela serve para pasta e para estrutura: só os
+   textos mudam, e eles ficam neste catálogo.
+     preparar → ajusta o nome digitado antes de salvar
    ------------------------------------------------------------ */
-const janelaPasta = document.querySelector('#janela-pasta');
-const formPasta = document.querySelector('#form-pasta');
-const campoNomePasta = document.querySelector('#nome-pasta');
-const erroPasta = document.querySelector('#erro-pasta');
+const JANELAS_DE_NOME = {
+  pasta: {
+    titulo: 'Nova pasta',
+    rotulo: 'Nome da pasta',
+    exemplo: 'Ex.: CONTRATOS',
+    botao: 'Criar pasta',
+    sugestoes: 'sugestoes-pastas',
+    preparar: (nome) => nome.toUpperCase(),    // MAIÚSCULAS, como no SharePoint
+    vazio: 'Digite um nome para a pasta.',
+    repetido: (nome) => `Já existe uma pasta "${nome}" neste evento.`,
+  },
+  estrutura: {
+    titulo: 'Nova estrutura',
+    rotulo: 'Nome da estrutura (o hotel ou o lugar do orçamento)',
+    exemplo: 'Ex.: Hotel Estrela do Mar',
+    botao: 'Criar estrutura',
+    sugestoes: '',
+    preparar: (nome) => nome,
+    vazio: 'Digite um nome para a estrutura.',
+    repetido: (nome) => `Já existe uma estrutura "${nome}" neste evento.`,
+  },
+};
+
+const janelaNome = document.querySelector('#janela-nome');
+const formNome = document.querySelector('#form-nome');
+const campoNome = document.querySelector('#nome-servico');
+const erroNome = document.querySelector('#erro-nome');
+let tipoDaJanela = 'pasta';      // qual dos dois a janela está criando
 
 // Preenche as sugestões (<option>) do <datalist>
 PASTAS_SUGERIDAS.forEach((nome) => {
@@ -381,43 +454,51 @@ PASTAS_SUGERIDAS.forEach((nome) => {
   document.querySelector('#sugestoes-pastas').appendChild(opcao);
 });
 
-function abrirJanelaPasta() {
-  campoNomePasta.value = '';
-  erroPasta.textContent = '';
-  janelaPasta.showModal();       // abre a <dialog> como janela "modal"
+function abrirJanelaNome(tipo) {
+  const textos = JANELAS_DE_NOME[tipo];
+  tipoDaJanela = tipo;
+  document.querySelector('#janela-nome-titulo').textContent = textos.titulo;
+  document.querySelector('#rotulo-nome').textContent = textos.rotulo;
+  document.querySelector('#criar-nome').textContent = textos.botao;
+  campoNome.placeholder = textos.exemplo;
+  // O campo mostra tudo em maiúsculas; esta classe desliga isso
+  campoNome.classList.toggle('janela__campo--normal', tipo !== 'pasta');
+  campoNome.setAttribute('list', textos.sugestoes);
+  campoNome.value = '';
+  erroNome.textContent = '';
+  janelaNome.showModal();        // abre a <dialog> como janela "modal"
 }
 
+document.querySelector('#cancelar-nome').addEventListener('click', () => janelaNome.close());
+
 /*
-  'submit' acontece quando um botão do formulário é clicado.
-  e.submitter = QUAL botão foi clicado (Criar ou Cancelar).
+  'submit' acontece ao clicar em Criar ou apertar Enter.
+  e.submitter = o botão que enviou.
   e.preventDefault() = "não feche a janela ainda".
 */
-formPasta.addEventListener('submit', async (e) => {
-  if (e.submitter && e.submitter.value === 'cancelar') return;   // só fecha
+formNome.addEventListener('submit', async (e) => {
   e.preventDefault();       // fecha só depois que o banco confirmar
 
-  // Padronizamos em MAIÚSCULAS, como no SharePoint
-  const nome = campoNomePasta.value.trim().toUpperCase();
+  const tipo = tipoDaJanela;
+  const textos = JANELAS_DE_NOME[tipo];
+  const nome = textos.preparar(campoNome.value.trim());
 
   if (!nome) {
-    e.preventDefault();
-    erroPasta.textContent = 'Digite um nome para a pasta.';
+    erroNome.textContent = textos.vazio;
     return;
   }
-
-  const repetida = servicos.some((s) => s.tipo === 'pasta' && s.nome === nome);
-  if (repetida) {
-    e.preventDefault();
-    erroPasta.textContent = `Já existe uma pasta "${nome}" neste evento.`;
+  if (nomeJaUsado(servicos, tipo, nome)) {
+    erroNome.textContent = textos.repetido(nome);
     return;
   }
 
   if (e.submitter) e.submitter.disabled = true;    // evita clique duplo
   try {
-    await adicionarServico('pasta', nome);
-    janelaPasta.close();
+    const novo = await adicionarServico(tipo, nome);
+    janelaNome.close();
+    if (tipo === 'estrutura') window.location.href = enderecoDaEstrutura(novo);
   } catch (falha) {
-    erroPasta.textContent = falha.message;
+    erroNome.textContent = falha.message;
   } finally {
     if (e.submitter) e.submitter.disabled = false;
   }
@@ -444,7 +525,21 @@ async function iniciar() {
   montarOpcoes();
   servicos = await carregarServicosDoEvento(idEvento);
   const idsRooming = servicos.filter((s) => s.tipo === 'rooming').map((s) => s.id);
-  roomingsDoEvento = await carregarRoomings(idsRooming);
+  const idsEstrutura = servicos.filter((s) => s.tipo === 'estrutura').map((s) => s.id);
+  // Promise.all = faz os dois pedidos ao mesmo tempo e espera ambos
+  [roomingsDoEvento, estruturasDoEvento] = await Promise.all([
+    carregarRoomings(idsRooming), carregarEstruturas(idsEstrutura),
+  ]);
+
+  const malha = servicos.find((s) => s.tipo === 'malha');
+  if (malha) {
+    // É só o resumo do cartão: se falhar, a página continua
+    try {
+      totaisDaMalha = await contarMalha(malha.id);
+    } catch (falha) {
+      console.error(falha);
+    }
+  }
   mostrarServicos();
 }
 

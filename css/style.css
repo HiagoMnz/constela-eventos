@@ -1813,7 +1813,7 @@ textarea.janela__campo {
 /* --- Categorias e tabela de tarifas --- */
 .categorias {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
   gap: 14px;
   margin-top: 12px;
 }
@@ -2606,4 +2606,965 @@ textarea.janela__campo {
   font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
+}
+
+
+/* ------------------------------------------------------------
+   17. ESTRUTURA DO EVENTO (estrutura.html)
+   ------------------------------------------------------------ */
+
+/* --- Fases: Proposta → Estrutura → Fechamento --- */
+.fases {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.fases__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+}
+
+.fases__item {
+  padding: 8px 18px;
+  border: 2px solid #E2DCCD;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.fases__item--feita::before {
+  content: "✓ ";
+}
+
+.fases__item--feita {
+  border-color: var(--estrela);
+  color: var(--estrela-escura);
+}
+
+.fases__item--atual {
+  border-color: var(--noite);
+  background-color: var(--noite);
+  color: var(--linho);
+}
+
+.fases__acoes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.estrutura-barra {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.estrutura-barra .secao-titulo {
+  margin-bottom: 0;
+}
+
+.estrutura-novo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.estrutura-novo .celula {
+  width: auto;
+}
+
+/* --- Bloco: um cartão por serviço --- */
+.bloco {
+  margin-bottom: 24px;
+  padding: 24px;
+  background-color: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.bloco__topo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.bloco__topo .bloco__titulo {
+  flex: 1 1 220px;
+  width: auto;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.bloco__fornecedor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.bloco__subtitulo {
+  margin: 16px 0 8px;
+  font-size: 0.95rem;
+}
+
+/* relative: prende aqui dentro os textos ocultos da tabela */
+.bloco__rolagem {
+  position: relative;
+  overflow-x: auto;
+}
+
+.bloco__tabela > .botao-texto {
+  margin-right: 24px;
+}
+
+.bloco__rodape {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 32px;
+  margin-top: 16px;
+}
+
+.bloco__rotulo {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.bloco__contas--direita {
+  width: min(420px, 100%);
+  margin: 16px 0 0 auto;
+}
+
+.bloco__conta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  padding: 2px 12px;
+  font-size: 0.9rem;
+}
+
+.bloco__conta .celula {
+  width: 84px;
+  margin: 0 4px 0 8px;
+}
+
+.bloco__conta dd {
+  font-weight: 600;
+  color: var(--noite);
+  white-space: nowrap;
+}
+
+.bloco__conta--detalhe,
+.bloco__conta--detalhe dd {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--cinza-texto);
+}
+
+.bloco__conta--total {
+  border-radius: 10px;
+  background-color: var(--noite);
+  color: var(--linho);
+  font-weight: 700;
+}
+
+.bloco__conta--total dd {
+  color: var(--estrela);
+}
+
+/* --- Campos dentro da tabela: discretos, como células do Excel --- */
+.celula {
+  width: 100%;
+  padding: 7px 8px;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--noite);
+  background-color: var(--branco);
+  border: 1px solid #E2DCCD;
+  border-radius: 6px;
+}
+
+.celula:focus {
+  outline: 2px solid var(--estrela-escura);
+  border-color: transparent;
+}
+
+.celula--numero {
+  text-align: right;
+}
+
+.celula--longo {
+  display: block;
+  resize: vertical;
+}
+
+.planilha {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+}
+
+.planilha th {
+  padding: 4px;
+  font-size: 0.78rem;
+  text-align: left;
+  color: var(--estrela-escura);
+  white-space: nowrap;
+}
+
+.planilha td {
+  padding: 3px 4px;
+  vertical-align: top;
+}
+
+/* Larguras mínimas por tipo de campo; a descrição fica com o resto */
+.planilha td:has(.celula--numero) { width: 78px; }
+.planilha td:has(.celula--data)   { width: 142px; }
+.planilha td:has(.celula--hora)   { width: 104px; }
+.planilha td:has(.celula--longo)  { min-width: 260px; }
+.planilha td:has([data-chave$=":sala"]) { min-width: 210px; }
+.planilha td:has([data-chave$=":grupo"]) { min-width: 170px; }
+.planilha td:has([data-chave$=":descricao"]) { min-width: 220px; }
+.planilha td:has([data-chave$=":valor"]) { width: 116px; }
+
+/* Reunião e montagem: linhas próprias embaixo da sala, na largura toda */
+.planilha__extra th {
+  padding: 10px 4px 0;
+  text-align: right;
+  vertical-align: top;
+}
+
+/* Espaço entre uma sala e a próxima (depois da última linha extra) */
+.planilha__extra:has(+ tr:not(.planilha__extra)) td {
+  padding-bottom: 16px;
+}
+
+.planilha__conta {
+  display: block;
+  padding-top: 8px;
+  text-align: center;
+}
+
+.planilha td.planilha__total {
+  width: 124px;
+  padding-top: 11px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: right;
+  color: var(--noite);
+  white-space: nowrap;
+}
+
+.planilha td.planilha__total.texto-alerta {
+  color: var(--erro);
+}
+
+.planilha__acoes {
+  width: 84px;
+  white-space: nowrap;
+}
+
+/* --- Prévia geral --- */
+.previa-bloco {
+  margin-bottom: 28px;
+}
+
+.previa-bloco__titulo {
+  margin-bottom: 8px;
+}
+
+.tabela-previa--estrutura {
+  min-width: 640px;
+}
+
+.tabela-previa--estrutura td {
+  white-space: pre-line;     /* respeita as quebras de linha digitadas */
+}
+
+.tabela-previa--estrutura .numero {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tabela-previa--estrutura .texto-alerta {
+  color: var(--erro);
+}
+
+.tabela-previa .previa-bloco__grupo {
+  position: static;
+  background-color: var(--linho);
+  color: var(--noite);
+  text-align: center;
+}
+
+/* A lista da malha pode ter milhares de linhas: ela rola dentro
+   da própria caixa, e os botões ficam sempre à vista */
+.tabela-rolagem--previa-malha {
+  max-height: 55vh;
+  overflow: auto;
+}
+
+/* Na malha: título do bloco à esquerda, com o total por hotel */
+.tabela-previa .previa-bloco__grupo--malha {
+  text-align: left;
+  white-space: normal;
+}
+
+.previa-bloco__obs {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  white-space: pre-line;
+}
+
+/* --- Resumo e comparação --- */
+.tabela-resumo {
+  width: 100%;
+  min-width: 640px;
+  margin-top: 12px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+.tabela-resumo th,
+.tabela-resumo td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--linho);
+  color: var(--noite);
+}
+
+.tabela-resumo thead th {
+  font-size: 0.8rem;
+  color: var(--estrela-escura);
+}
+
+.tabela-resumo .numero {
+  text-align: right;
+  white-space: nowrap;
+}
+
+#comparacao-topo th:not(:first-child) {
+  text-align: right;
+}
+
+#comparacao-corpo tr:last-child > * {
+  font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  .bloco {
+    padding: 16px;
+  }
+
+  .bloco__rodape {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+
+/* ------------------------------------------------------------
+   18. MALHA AÉREA (malha.html)
+   ------------------------------------------------------------ */
+
+/* A tabela tem muitas colunas: a página usa mais largura */
+.conteudo--largo {
+  max-width: 1500px;
+}
+
+.malha-barra {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* Sobre o fundo Linho da página, o alternador precisa ser branco */
+.malha-barra .alternador {
+  background-color: var(--branco);
+}
+
+/* Oito filtros lado a lado: campos menores */
+.filtros--compactos {
+  gap: 10px;
+}
+
+.filtros--compactos .filtros__campo {
+  min-width: 0;
+  width: 155px;
+  padding: 8px 30px 8px 10px;
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+}
+
+/* A tabela rola dentro do quadro, com o cabeçalho sempre visível */
+#malha-tabela {
+  max-height: 75vh;
+  overflow: auto;
+}
+
+.tabela-malha {
+  width: 100%;
+  min-width: 1100px;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  text-align: left;
+}
+
+.tabela-malha thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: var(--noite);
+}
+
+.tabela-malha__ordenar {
+  width: 100%;
+  padding: 10px;
+  border: none;
+  background: none;
+  color: var(--linho);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tabela-malha__ordenar:hover {
+  color: var(--estrela);
+}
+
+/* O contorno do foco ficaria cortado pela borda da tabela */
+.tabela-malha__ordenar:focus-visible {
+  outline-offset: -3px;
+}
+
+.tabela-malha tbody td,
+.tabela-malha__nome {
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--linho);
+  color: var(--noite);
+}
+
+.tabela-malha tbody .texto-alerta {
+  color: var(--erro);
+}
+
+.tabela-malha tbody tr:hover {
+  background-color: #FAF8F3;
+}
+
+/* Horários, voos e botões não quebram em duas linhas */
+.tabela-malha__fixo {
+  white-space: nowrap;
+}
+
+/* Título de cada bloco do "Separar por" */
+.tabela-malha__bloco th {
+  padding: 12px 10px 8px;
+  background-color: #FDF6E9;
+  color: var(--noite);
+  font-size: 0.95rem;
+}
+
+.tabela-malha__hoteis {
+  display: block;
+  color: var(--cinza-texto);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+/* --- Janela "Adicionar passageiros" --- */
+.lancar__voos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+
+.lancar__voo {
+  min-width: 0;              /* deixa o fieldset encolher na grade */
+}
+
+.lancar__ligar {
+  cursor: pointer;
+}
+
+.lancar__ligar input {
+  width: 18px;
+  height: 18px;
+  vertical-align: -3px;
+  accent-color: var(--estrela-escura);
+}
+
+.lancar__campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));   /* podem encolher no celular */
+  gap: 0 10px;
+}
+
+.lancar__campos .janela__campo,
+.lancar__linha .janela__campo {
+  padding: 8px 10px;
+}
+
+.lancar__rooming {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background-color: #FAF8F3;
+}
+
+.lancar__rooming summary {
+  font-weight: 600;
+  color: var(--estrela-escura);
+  cursor: pointer;
+}
+
+.lancar__escolha {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.lancar__escolha .janela__campo {
+  width: auto;
+  flex: 1 1 200px;
+  padding: 8px 10px;
+}
+
+.lancar__hospedes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 4px 12px;
+  max-height: 200px;
+  overflow-y: auto;
+  font-size: 0.9rem;
+}
+
+.lancar__linhas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  list-style: none;
+}
+
+/* Nome, grupo, tipo, hotel e a lixeira numa linha */
+.lancar__linha {
+  display: grid;
+  grid-template-columns: 2fr 0.7fr 1fr 1.5fr 36px;
+  gap: 0 8px;
+  align-items: center;
+}
+
+/* Evento sem tipos ou sem grupos: o campo some (malha.js) */
+.malha-sem-tipo [data-opcao="tipo"],
+.malha-sem-grupo [data-opcao="grupo"],
+.malha-sem-tipo .lancar__linha [data-campo="tipo"],
+.malha-sem-grupo .lancar__linha [data-campo="grupo"] {
+  display: none;
+}
+
+@media (min-width: 769px) {
+  .malha-sem-tipo .lancar__linha {
+    grid-template-columns: 2fr 0.7fr 1.5fr 36px;
+  }
+
+  .malha-sem-grupo .lancar__linha {
+    grid-template-columns: 2fr 1fr 1.5fr 36px;
+  }
+
+  .malha-sem-tipo.malha-sem-grupo .lancar__linha {
+    grid-template-columns: 2fr 1.5fr 36px;
+  }
+}
+
+/* Botão com cara de link, no meio de um texto */
+.botao-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--estrela-escura);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* --- Janela "Tipos e grupos" --- */
+.opcoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  align-items: start;
+  gap: 0 16px;
+  border: none;
+}
+
+.opcoes__lista {
+  max-height: 40vh;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.opcoes__linha,
+.opcoes__nova {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.opcoes__linha .janela__campo,
+.opcoes__nova .janela__campo {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+}
+
+.opcoes__uso {
+  color: var(--cinza-texto);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.opcoes__linha .botao-icone:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* Hotel que veio da Rooming List: não se digita aqui */
+.lancar__linha [readonly] {
+  background-color: var(--linho);
+}
+
+.lancar__aviso {
+  grid-column: 1 / -1;
+  font-size: 0.8rem;
+}
+
+/* Duas opções de sentido, em vez das quatro de quarto */
+.ocupacoes--duas {
+  grid-template-columns: 1fr 1fr;
+}
+
+@media (max-width: 768px) {
+  .filtros--compactos .filtros__item {
+    width: calc(50% - 5px);
+  }
+
+  .filtros--compactos .filtros__campo {
+    width: 100%;
+  }
+
+  .lancar__voos {
+    grid-template-columns: 1fr;
+  }
+
+  /* No celular: nome na 1ª linha, o resto embaixo */
+  .lancar__linha {
+    grid-template-columns: 1fr 1fr 36px;
+    gap: 6px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--linho);
+  }
+
+  .lancar__linha [data-campo="nome"] {
+    grid-column: 1 / -1;
+  }
+
+  .lancar__linha [data-campo="tipo"] {
+    grid-column: 2 / -1;
+  }
+
+  .lancar__linha [data-campo="hotel"] {
+    grid-column: 1 / 3;
+  }
+
+  /* Sem um dos dois campos, o outro ocupa a linha toda */
+  .malha-sem-grupo .lancar__linha [data-campo="tipo"],
+  .malha-sem-tipo .lancar__linha [data-campo="grupo"] {
+    grid-column: 1 / -1;
+  }
+}
+
+
+/* ------------------------------------------------------------
+   19. CELULAR: LISTAS EM CARTÕES E TUDO ALINHADO
+   Fica no FIM do arquivo de propósito: com a mesma força, a
+   regra que vem depois ganha da que vem antes.
+   ------------------------------------------------------------ */
+@media (max-width: 768px) {
+
+  /* O iPhone dá zoom sozinho em campo com letra menor que 16px,
+     e a página fica torta. Com 16px isso não acontece. */
+  .filtros__campo,
+  .filtros--compactos .filtros__campo,
+  .janela__campo,
+  .tarifas__campo,
+  .busca__campo,
+  .janela .importar__texto,
+  .status--seletor,
+  .celula {
+    font-size: 16px;
+  }
+
+  /* --- Tabelas de Usuários e de Eventos viram cartões ---
+     Cada linha (tr) é um cartão; as células ficam empilhadas. */
+  .tabela-rolagem:has(> .tabela-eventos) {
+    overflow: visible;
+    background: none;
+    box-shadow: none;
+  }
+
+  .tabela-eventos {
+    display: block;
+    min-width: 0;
+  }
+
+  .tabela-eventos thead {
+    display: none;           /* os nomes das colunas vão para dentro do cartão */
+  }
+
+  .tabela-eventos tbody {
+    display: grid;
+    gap: 12px;
+  }
+
+  .tabela-eventos tr {
+    display: grid;
+    gap: 10px 12px;
+    padding: 16px;
+    background-color: var(--branco);
+    border-radius: var(--raio);
+    box-shadow: var(--sombra);
+  }
+
+  .tabela-eventos td {
+    min-width: 0;
+    padding: 0;
+    border: none;
+    overflow-wrap: anywhere;
+  }
+
+  /* Usuário: "Permissão ........ Agente" */
+  .tabela-usuarios td[data-rotulo] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .tabela-usuarios td[data-rotulo]::before {
+    content: attr(data-rotulo);
+    flex: none;              /* o nome da coluna não encolhe nem quebra */
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--estrela-escura);
+  }
+
+  .tabela-usuarios__nome {
+    font-size: 1.05rem;
+  }
+
+  .tabela-eventos .tabela-usuarios__email {
+    margin-top: -8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--linho);
+    font-size: 0.9rem;
+    color: var(--cinza-texto);
+  }
+
+  .tabela-usuarios__papel {
+    width: 190px;
+  }
+
+  .tabela-usuarios__acoes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .tabela-usuarios__acoes:empty {
+    display: none;
+  }
+
+  .tabela-usuarios__acoes .botao--pequeno {
+    justify-content: center;
+    min-height: 44px;        /* tamanho bom para o dedo */
+    margin: 0;
+    text-align: center;
+  }
+
+  /* Filtro de situação: duas colunas iguais */
+  .usuarios__filtro {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background-color: var(--branco);
+  }
+
+  .usuarios__filtro span {
+    text-align: center;
+  }
+
+  /* Evento:  código  | status | lápis
+              nome (na largura toda)
+              data    | proximidade                */
+  .tabela-eventos:not(.tabela-usuarios) tr {
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    grid-template-areas:
+      "codigo status acoes"
+      "nome   nome   nome"
+      "data   prox   prox";
+  }
+
+  .tabela-eventos__codigo      { grid-area: codigo; }
+  .tabela-eventos__status      { grid-area: status; }
+  .tabela-eventos__acoes       { grid-area: acoes; }
+  .tabela-eventos__nome        { grid-area: nome; }
+  .tabela-eventos__data        { grid-area: data; }
+  .tabela-eventos__proximidade { grid-area: prox; }
+
+  /* --- Botões principais na largura toda --- */
+  .pagina-topo__acoes .botao,
+  .quadro__linha > .botao,
+  .adicionar,
+  .adicionar > .botao {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .adicionar__opcoes {
+    right: 0;                /* da mesma largura do botão */
+    min-width: 0;
+  }
+
+  /* Grupos de botões: duas colunas; o principal ocupa a linha */
+  .rooming-topo__acoes,
+  .rooming-barra__acoes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .rooming-topo__acoes .botao,
+  .rooming-barra__acoes .botao {
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 6px;
+    font-size: 0.88rem;
+    line-height: 1.25;
+  }
+
+  .rooming-topo__acoes .botao:not(.botao--secundario) {
+    grid-column: 1 / -1;
+  }
+
+  /* --- Dados do topo em duas colunas alinhadas --- */
+  .evento-topo > div:first-child {
+    width: 100%;
+  }
+
+  .evento-topo__info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .evento-topo__info dd {
+    overflow-wrap: anywhere;
+  }
+
+  /* --- Malha Aérea: o nome fica parado enquanto o resto rola --- */
+  .tabela-malha tbody .tabela-malha__nome,
+  .tabela-malha thead th:first-child {
+    position: sticky;
+    left: 0;
+    max-width: 150px;
+  }
+
+  .tabela-malha tbody .tabela-malha__nome {
+    background-color: var(--branco);
+    box-shadow: 1px 0 0 #E2DCCD;
+  }
+
+  .tabela-malha thead th:first-child {
+    z-index: 2;              /* por cima do nome e dos outros títulos */
+  }
+
+  /* --- Estrutura: campos de número não encolhem até sumir --- */
+  .planilha .celula--numero {
+    min-width: 72px;
+  }
+
+  .planilha .celula--data {
+    min-width: 150px;
+  }
+
+  /* As três fases na mesma linha, com a mesma largura */
+  .fases__lista {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    width: 100%;
+  }
+
+  .fases__item {
+    padding: 8px 2px;
+    font-size: 0.82rem;
+    text-align: center;
+  }
+
+  /* Fornecedor e lixeira do bloco lado a lado */
+  .bloco__topo .bloco__titulo {
+    flex-basis: 100%;
+  }
+
+  .bloco__fornecedor {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .bloco__fornecedor .celula {
+    min-width: 0;
+  }
+
+  /* --- Janelas: mais espaço útil --- */
+  .janela {
+    width: min(560px, 94vw);
+    padding: 20px 16px;
+  }
+
+  .grupo:not(.grupo--sem-borda) {
+    padding: 12px;
+  }
+
+  .janela .alternador__opcao span {
+    padding: 6px 9px;
+  }
+
+  .opcoes__nova .botao {
+    padding: 8px 14px;
+  }
 }

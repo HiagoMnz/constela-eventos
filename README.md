@@ -1,10 +1,10 @@
 # Constela Eventos
 
-Sistema web para organizar a operação de eventos corporativos: calendário, pastas por evento e **rooming list** (a lista de quem dorme em qual quarto de hotel).
+Sistema web para organizar a operação de eventos corporativos: calendário, pastas por evento, **rooming list** (a lista de quem dorme em qual quarto de hotel), **malha aérea** e **estrutura do evento**, com custos da proposta ao fechamento.
 
 **[Abrir a demonstração](https://hiagomnz.github.io/constela-eventos/)** · abre direto no sistema, sem conta e com dados fictícios.
 
-Trabalho com logística de eventos e criei este projeto a partir de um problema da minha rotina: as informações de hospedagem costumam ficar espalhadas em planilhas, com conferência manual e risco de versões diferentes.
+Trabalho com logística de eventos e criei este projeto a partir de um problema da minha rotina: as informações de hospedagem, voos e custos costumam ficar espalhadas em planilhas, com conferência manual e risco de versões diferentes.
 
 ![Tela de uma rooming list, com o resumo do hotel e os cartões dos quartos](docs/telas/rooming.png)
 
@@ -16,13 +16,19 @@ Trabalho com logística de eventos e criei este projeto a partir de um problema 
 - **Lista de eventos** com busca, filtros por cliente e status, e aviso de proximidade da data.
 - **Rooming list** por hotel, com quartos, hóspedes, disposição das camas, diárias, tarifas, taxas e isenção de crianças.
 - **Importação de planilha**: o usuário copia as linhas do Excel, cola no site e vê o que será importado antes de confirmar.
+- **Malha aérea**: chegadas e saídas dos passageiros, com o hotel puxado da rooming list, filtros, tipos e grupos por evento, importação de planilha, prévia e PDF.
+- **Estrutura do evento**: hospedagem, alimentação, salas, equipamentos e outros serviços, com valores de cliente e de fornecedor. Passa por proposta, estrutura e fechamento, e mostra o que mudou em cada fase.
 - **Exportação em PDF** e planilha modelo para enviar ao cliente.
 - **Login com aprovação**: um administrador libera ou bloqueia cada pessoa da equipe.
-- **Edição simultânea**: se duas pessoas alteram a mesma rooming list, o sistema junta as mudanças e só pergunta quando há conflito.
+- **Edição simultânea**: se duas pessoas alteram a mesma rooming list ou estrutura, o sistema junta as mudanças e só pergunta quando há conflito.
 
 | Página inicial | Lista de eventos |
 | --- | --- |
 | ![Página inicial com calendário](docs/telas/inicio.png) | ![Lista de eventos com filtros](docs/telas/eventos.png) |
+
+| Malha aérea | Estrutura do evento |
+| --- | --- |
+| ![Malha aérea com filtros e lista de chegadas](docs/telas/malha.png) | ![Estrutura do evento com fases, serviços e valores](docs/telas/estrutura.png) |
 
 ## Tecnologias
 
@@ -44,7 +50,7 @@ Trabalho com logística de eventos e criei este projeto a partir de um problema 
 **Com banco de dados e login de verdade:**
 
 1. Crie um projeto no [Supabase](https://supabase.com).
-2. No SQL Editor, rode [`supabase/esquema.sql`](supabase/esquema.sql). Para ter eventos fictícios de teste, rode também [`supabase/exemplos.sql`](supabase/exemplos.sql).
+2. No SQL Editor, rode os arquivos da pasta [`supabase`](supabase), nesta ordem: `esquema.sql`, `estrutura.sql`, `malha.sql` e `tipos-e-grupos.sql`. Para ter eventos fictícios de teste, rode também [`supabase/exemplos.sql`](supabase/exemplos.sql).
 3. Em [`js/config.js`](js/config.js), coloque a URL e a chave **pública** do seu projeto. Nunca use a chave secreta.
 4. Abra `login.html` no navegador e crie uma conta. A primeira conta criada vira administradora.
 
@@ -58,7 +64,9 @@ Trabalho com logística de eventos e criei este projeto a partir de um problema 
 | `js/sessao.js` | Conexão, login e avisos |
 | `js/demo.js` | Banco simulado do modo demonstração |
 | `js/rooming*.js` | Rooming list, importação, planilha modelo e PDF |
-| `js/juntar-rooming.js` | Junção de edições simultâneas |
+| `js/malha*.js` | Malha aérea: lista, importação, prévia e PDF |
+| `js/estrutura*.js` | Estrutura do evento: contas, tela, prévia e PDF |
+| `js/juntar-*.js` | Junção de edições simultâneas |
 | `supabase/` | Tabelas e regras de acesso |
 
 ## Uso de IA
@@ -67,7 +75,7 @@ Desenvolvi o projeto com o apoio do Claude, da Anthropic, para escrever e testar
 
 ## Próximos passos
 
-- Malha aérea: voos e passageiros de cada evento (em desenvolvimento)
+- Malha aérea: importar os relatórios dos portais de passagens
 
 ## Autor
 

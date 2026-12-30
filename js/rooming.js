@@ -86,17 +86,6 @@ const DISPOSICOES_CAMAS = [
    3. OS DADOS DA ROOMING
    ------------------------------------------------------------ */
 
-/*
-  Cria um id curto e único, ex.: "lq3k9x2f7a".
-  Date.now() sozinho pode repetir quando criamos muitos
-  quartos no mesmo milissegundo (na importação!), por isso
-  juntamos um pedaço aleatório (Math.random).
-  toString(36) escreve o número usando 0-9 e a-z (fica curto).
-*/
-function novoId() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-}
-
 // Precos vazios para as 4 ocupações
 function precosVazios() {
   const precos = {};
@@ -227,21 +216,8 @@ window.addEventListener('beforeunload', (e) => {
    Todas as contas ficam aqui, em funções pequenas. A tela,
    a prévia e o PDF usam AS MESMAS funções: assim os valores
    nunca ficam diferentes entre um e outro.
+   (contarDiarias e paraData ficam no dados.js.)
    ------------------------------------------------------------ */
-const UM_DIA = 1000 * 60 * 60 * 24;   // milissegundos em um dia
-
-// Transforma '2027-02-23' em uma data (meia-noite, horário local)
-function paraData(texto) {
-  return new Date(texto + 'T00:00:00');
-}
-
-// Quantas diárias (noites) entre check-in e check-out
-function contarDiarias(checkin, checkout) {
-  if (!checkin || !checkout) return 0;
-  const dias = Math.round((paraData(checkout) - paraData(checkin)) / UM_DIA);
-  return Math.max(0, dias);   // nunca negativo
-}
-
 /*
   Idade de alguém NUMA data (a do check-in).
   Conta os anos e tira 1 se o aniversário daquele ano
@@ -465,14 +441,6 @@ const listaQuartos = document.querySelector('#lista-quartos');
 const ICONE_EDITAR = '<svg class="botao-icone__svg" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
 const ICONE_CAMA = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M7 13c1.66 0 3-1.34 3-3S8.66 7 7 7s-3 1.34-3 3 1.34 3 3 3zm12-6h-8v7H3V5H1v15h2v-3h18v3h2v-9c0-2.21-1.79-4-4-4z"/></svg>';
 const ICONE_EXCLUIR = '<svg class="botao-icone__svg" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
-
-// Atalho: cria um elemento com classe e texto (texto = seguro!)
-function criar(tag, classe, texto) {
-  const el = document.createElement(tag);
-  if (classe) el.className = classe;
-  if (texto !== undefined) el.textContent = texto;
-  return el;
-}
 
 function mostrarQuartos() {
   listaQuartos.innerHTML = '';

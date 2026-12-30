@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  CONSTELA EVENTOS — Página da Malha Aérea de um evento
+  ------------------------------------------------------------
+  Página "modelo", como a rooming.html. O endereço diz qual
+  malha mostrar:
+      malha.html?evento=<id do evento>&malha=<id do serviço>
+
+  O que dá para fazer aqui:
+    1. Ver quem chega e quem sai, com voo, hotel e transfer
+    2. Filtrar, classificar e separar a lista
+    3. Adicionar, editar e excluir passageiros
+    4. Importar a planilha da malha em Excel
+    5. Ver a "Prévia" e baixar o PDF da lista filtrada
+    6. Criar os tipos e grupos de participantes do evento
+  ============================================================
+-->
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Constela Eventos — malha aérea do evento.">
+  <title>Malha Aérea | Constela Eventos</title>
+
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- A ORDEM IMPORTA: cada script usa o que os de cima criaram -->
+  <script src="js/vendor/supabase.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/demo.js" defer></script>
+  <script src="js/sessao.js" defer></script>
+  <script src="js/comum.js" defer></script>
+  <script src="js/dados.js" defer></script>
+  <script src="js/vendor/jszip.min.js" defer></script>
+  <script src="js/vendor/jspdf.umd.min.js" defer></script>
+  <script src="js/vendor/jspdf.plugin.autotable.min.js" defer></script>
+  <script src="js/pdf-comum.js" defer></script>
+  <script src="js/malha.js" defer></script>
+  <script src="js/malha-opcoes.js" defer></script>
+  <script src="js/malha-lancar.js" defer></script>
+  <script src="js/malha-importar.js" defer></script>
+  <script src="js/malha-previa.js" defer></script>
+  <script src="js/malha-pdf.js" defer></script>
+</head>
+<!-- pagina-protegida: o conteúdo só aparece depois do login (sessao.js) -->
+<body class="pagina-protegida">
+
+  <!-- HEADER: igual ao das outras páginas (comentários no index.html) -->
+  <header class="cabecalho">
+    <div class="cabecalho__esquerda">
+      <button class="menu-botao" type="button"
+              aria-label="Abrir menu de navegação"
+              aria-expanded="false"
+              aria-controls="menu-navegacao">
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+      </button>
+
+      <nav id="menu-navegacao" class="menu" aria-label="Navegação rápida">
+        <ul class="menu__lista">
+          <li><a href="index.html" class="menu__link">Página inicial</a></li>
+          <li><a href="pastas.html" class="menu__link">Eventos</a></li>
+        </ul>
+      </nav>
+
+      <a href="index.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
+        <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
+        <span class="marca__textos" aria-hidden="true">
+          <span class="marca__nome">Constela</span>
+          <span class="marca__sub">Eventos</span>
+        </span>
+      </a>
+      <a href="mailto:eventos@constela.com.br" class="cabecalho__email">
+        eventos@constela.com.br
+      </a>
+    </div>
+
+    <div class="cabecalho__direita">
+      <!-- O nome de quem entrou é colocado pelo sessao.js -->
+      <span class="cabecalho__usuario"></span>
+    </div>
+  </header>
+
+  <main class="principal">
+    <div class="conteudo conteudo--largo">
+
+      <!-- Trilha: Página inicial › Pastas › 0190E › Malha Aérea -->
+      <nav class="trilha" aria-label="Você está em">
+        <ol>
+          <li><a href="index.html">Página inicial</a></li>
+          <li><a href="pastas.html">Pastas dos eventos</a></li>
+          <li><a href="pastas.html" id="trilha-evento">Evento</a></li>
+          <li aria-current="page">Malha Aérea</li>
+        </ol>
+      </nav>
+
+      <!-- O JS coloca o endereço certo (evento.html?id=...) -->
+      <a href="pastas.html" class="voltar" id="botao-voltar">
+        <svg class="voltar__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+          <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+        </svg>
+        Voltar para os serviços do evento
+      </a>
+
+      <!-- ===== TOPO: evento e resumo ===== -->
+      <section class="evento-topo rooming-topo" id="malha-topo" aria-labelledby="malha-titulo">
+        <div>
+          <p class="evento-topo__codigo" id="malha-evento">—</p>
+          <h1 class="pagina-titulo" id="malha-titulo">Malha Aérea</h1>
+          <dl class="evento-topo__info">
+            <div><dt>Data do evento</dt><dd id="malha-data">—</dd></div>
+            <div><dt>Chegadas</dt><dd id="malha-chegadas">—</dd></div>
+            <div><dt>Saídas</dt><dd id="malha-saidas">—</dd></div>
+            <div><dt>Voo a confirmar</dt><dd id="malha-sem-voo">—</dd></div>
+            <div><dt>Hotel a confirmar</dt><dd id="malha-sem-hotel">—</dd></div>
+          </dl>
+        </div>
+        <div class="rooming-topo__acoes">
+          <button type="button" class="botao botao--secundario" id="botao-importar">
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M19 13v6H5v-6H3v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6h-2zm-8-9.17V15h2V3.83l3.59 3.58L18 6l-6-6-6 6 1.41 1.41L11 3.83z"/>
+            </svg>
+            Importar planilha
+          </button>
+          <button type="button" class="botao botao--secundario" data-abrir-opcoes>
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M17.63 5.84C17.27 5.33 16.67 5 16 5L5 5.01C3.9 5.01 3 5.9 3 7v10c0 1.1.9 1.99 2 1.99L16 19c.67 0 1.27-.33 1.63-.84L22 12l-4.37-6.16z"/>
+            </svg>
+            Tipos e grupos
+          </button>
+          <button type="button" class="botao botao--secundario" id="botao-previa" disabled>
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>
+            </svg>
+            Prévia
+          </button>
+          <button type="button" class="botao botao--secundario" id="botao-exportar" disabled>
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+            </svg>
+            Baixar PDF
+          </button>
+          <button type="button" class="botao" id="botao-adicionar">
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+            </svg>
+            Adicionar passageiros
+          </button>
+        </div>
+      </section>
+
+      <!-- ===== LISTA DE PASSAGEIROS ===== -->
+      <section id="secao-malha" aria-label="Passageiros">
+        <!-- Chegadas | Saídas: dois rádios com cara de botão -->
+        <div class="malha-barra">
+          <fieldset class="alternador" id="sentidos">
+            <legend class="visualmente-oculto">Mostrar</legend>
+            <label class="alternador__opcao">
+              <input type="radio" name="sentido-lista" value="in" checked>
+              <span>Chegadas</span>
+            </label>
+            <label class="alternador__opcao">
+              <input type="radio" name="sentido-lista" value="out">
+              <span>Saídas</span>
+            </label>
+          </fieldset>
+          <div class="busca">
+            <label for="campo-busca" class="visualmente-oculto">Buscar passageiro, voo ou cidade</label>
+            <input type="search" id="campo-busca" class="busca__campo" placeholder="Buscar nome, voo ou cidade...">
+          </div>
+        </div>
+
+        <!-- As opções de cada filtro vêm dos passageiros (malha.js) -->
+        <div class="filtros filtros--compactos" role="group" aria-label="Filtros">
+          <div class="filtros__item">
+            <label for="separar-por" class="filtros__rotulo">Separar por</label>
+            <select id="separar-por" class="filtros__campo">
+              <option value="">Lista única</option>
+              <option value="hotel">Hotel</option>
+              <option value="voo">Voo</option>
+              <option value="data">Data</option>
+              <option value="transfer">Horário do transfer</option>
+              <option value="grupo">Grupo</option>
+            </select>
+          </div>
+          <div class="filtros__item">
+            <label for="filtro-aeroporto" class="filtros__rotulo">Aeroporto</label>
+            <select id="filtro-aeroporto" class="filtros__campo">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div class="filtros__item">
+            <label for="filtro-data" class="filtros__rotulo">Data</label>
+            <select id="filtro-data" class="filtros__campo">
+              <option value="">Todas</option>
+            </select>
+          </div>
+          <div class="filtros__item">
+            <label for="filtro-hotel" class="filtros__rotulo">Hotel</label>
+            <select id="filtro-hotel" class="filtros__campo">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div class="filtros__item">
+            <label for="filtro-companhia" class="filtros__rotulo">Companhia</label>
+            <select id="filtro-companhia" class="filtros__campo">
+              <option value="">Todas</option>
+            </select>
+          </div>
+          <div class="filtros__item" data-opcao="grupo">
+            <label for="filtro-grupo" class="filtros__rotulo">Grupo</label>
+            <select id="filtro-grupo" class="filtros__campo">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div class="filtros__item" data-opcao="tipo">
+            <label for="filtro-tipo" class="filtros__rotulo">Tipo</label>
+            <select id="filtro-tipo" class="filtros__campo">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div class="filtros__item">
+            <label for="filtro-situacao" class="filtros__rotulo">Situação</label>
+            <select id="filtro-situacao" class="filtros__campo">
+              <option value="">Todas</option>
+              <option value="sem-voo">Voo a confirmar</option>
+              <option value="sem-hotel">Hotel a confirmar</option>
+              <option value="fora-rooming">Fora da Rooming List</option>
+            </select>
+          </div>
+          <button type="button" class="filtros__limpar" id="limpar-filtros" hidden>Limpar filtros</button>
+          <p class="filtros__contador" id="malha-contador" role="status"></p>
+        </div>
+
+        <!-- Clicar no título de uma coluna classifica por ela -->
+        <div class="tabela-rolagem" id="malha-tabela">
+          <table class="tabela-malha">
+            <caption class="visualmente-oculto">Passageiros da malha aérea</caption>
+            <thead id="malha-cabecalho"></thead>
+            <tbody id="malha-corpo"></tbody>
+          </table>
+        </div>
+        <p class="aviso-vazio" id="malha-vazia" hidden></p>
+      </section>
+
+      <p class="aviso-vazio" id="malha-erro" hidden></p>
+      <p class="aviso-vazio" id="malha-nao-encontrada" hidden>
+        Malha aérea não encontrada. <a href="pastas.html">Voltar para a lista de eventos</a>.
+      </p>
+    </div>
+  </main>
+
+
+  <!--
+    ==========================================================
+    JANELA — TIPOS E GRUPOS DO EVENTO (malha-opcoes.js)
+    ==========================================================
+  -->
+  <dialog class="janela janela--larga" id="janela-opcoes" aria-labelledby="janela-opcoes-titulo">
+    <form method="dialog">
+      <h2 class="janela__titulo" id="janela-opcoes-titulo">Tipos e grupos deste evento</h2>
+      <p class="janela__dica">
+        Valem só para este evento. Para corrigir um nome, clique nele: os passageiros mudam junto.
+      </p>
+      <fieldset class="opcoes" id="opcoes-campos">
+        <legend class="visualmente-oculto">Opções do evento</legend>
+        <fieldset class="grupo">
+          <legend class="grupo__titulo">Tipos de participante</legend>
+          <ul class="opcoes__lista" id="opcoes-tipo"></ul>
+          <div class="opcoes__nova">
+            <input type="text" id="nova-opcao-tipo" data-nova="tipo" class="janela__campo janela__campo--normal"
+                   maxlength="30" autocomplete="off" aria-label="Novo tipo" placeholder="Ex.: Palestrante">
+            <button type="button" class="botao botao--secundario" id="adicionar-tipo">Adicionar</button>
+          </div>
+        </fieldset>
+        <fieldset class="grupo">
+          <legend class="grupo__titulo">Grupos</legend>
+          <ul class="opcoes__lista" id="opcoes-grupo"></ul>
+          <div class="opcoes__nova">
+            <input type="text" id="nova-opcao-grupo" data-nova="grupo" class="janela__campo"
+                   maxlength="30" autocomplete="off" aria-label="Novo grupo" placeholder="Ex.: Diretoria">
+            <button type="button" class="botao botao--secundario" id="adicionar-grupo">Adicionar</button>
+          </div>
+        </fieldset>
+      </fieldset>
+      <p class="janela__erro" id="erro-opcoes" role="alert"></p>
+      <div class="janela__acoes">
+        <button type="submit" value="fechar" class="botao">Pronto</button>
+      </div>
+    </form>
+  </dialog>
+
+
+  <!--
+    ==========================================================
+    JANELA — PRÉVIA (malha-previa.js)
+    Mostra a lista da tela, com os filtros, como ela sai no PDF.
+    ==========================================================
+  -->
+  <dialog class="janela janela--previa" id="janela-previa" aria-labelledby="janela-previa-titulo">
+    <form method="dialog">
+      <div class="previa-topo">
+        <h2 class="janela__titulo" id="janela-previa-titulo">Prévia</h2>
+      </div>
+      <div id="previa-conteudo"></div>
+      <div class="janela__acoes">
+        <button type="submit" value="fechar" class="botao botao--secundario">Fechar</button>
+        <button type="button" class="botao" id="previa-exportar">Baixar PDF</button>
+      </div>
+    </form>
+  </dialog>
+
+
+  <!--
+    ==========================================================
+    JANELA 1 — ADICIONAR PASSAGEIROS (malha-lancar.js)
+    O voo é digitado UMA vez e vale para todos os passageiros
+    da lista. Dá para fazer tudo só com o teclado.
+    ==========================================================
+  -->
+  <dialog class="janela janela--previa" id="janela-lancar" aria-labelledby="janela-lancar-titulo">
+    <form method="dialog" id="form-lancar" novalidate>
+      <h2 class="janela__titulo" id="janela-lancar-titulo">Adicionar passageiros</h2>
+      <p class="janela__dica">
+        Marque chegada, saída ou as duas. O voo vale para todos os passageiros da lista, e um
+        voo que já está na malha se completa sozinho pelo número.
+      </p>
+
+      <div class="lancar__voos">
+        <fieldset class="grupo lancar__voo" data-sentido="in">
+          <legend class="grupo__titulo">
+            <label class="lancar__ligar"><input type="checkbox" data-ligar> Chegada</label>
+          </legend>
+          <div class="lancar__campos">
+            <div>
+              <label for="in-voo" class="janela__rotulo janela__rotulo--pequeno">Voo</label>
+              <input type="text" id="in-voo" data-campo="voo" class="janela__campo" autocomplete="off" maxlength="30" list="lista-voos-in" placeholder="Ex.: G3 1218">
+            </div>
+            <div>
+              <label for="in-companhia" class="janela__rotulo janela__rotulo--pequeno">Companhia</label>
+              <input type="text" id="in-companhia" data-campo="companhia" class="janela__campo" autocomplete="off" maxlength="30" list="lista-companhias">
+            </div>
+            <div>
+              <label for="in-cidade" class="janela__rotulo janela__rotulo--pequeno">Origem</label>
+              <input type="text" id="in-cidade" data-campo="cidade" class="janela__campo" autocomplete="off" maxlength="30" placeholder="Ex.: BSB">
+            </div>
+            <div>
+              <label for="in-aeroporto" class="janela__rotulo janela__rotulo--pequeno">Aeroporto no evento</label>
+              <input type="text" id="in-aeroporto" data-campo="aeroporto" class="janela__campo" autocomplete="off" maxlength="30" placeholder="Ex.: GIG">
+            </div>
+            <div>
+              <label for="in-data" class="janela__rotulo janela__rotulo--pequeno">Data</label>
+              <input type="date" id="in-data" data-campo="data" class="janela__campo janela__campo--normal" autocomplete="off" >
+            </div>
+            <div>
+              <label for="in-horario" class="janela__rotulo janela__rotulo--pequeno">Horário de chegada</label>
+              <input type="time" id="in-horario" data-campo="horario" class="janela__campo janela__campo--normal" autocomplete="off" >
+            </div>
+          </div>
+          <datalist id="lista-voos-in"></datalist>
+        </fieldset>
+        <fieldset class="grupo lancar__voo" data-sentido="out">
+          <legend class="grupo__titulo">
+            <label class="lancar__ligar"><input type="checkbox" data-ligar> Saída</label>
+          </legend>
+          <div class="lancar__campos">
+            <div>
+              <label for="out-voo" class="janela__rotulo janela__rotulo--pequeno">Voo</label>
+              <input type="text" id="out-voo" data-campo="voo" class="janela__campo" autocomplete="off" maxlength="30" list="lista-voos-out" placeholder="Ex.: G3 1218">
+            </div>
+            <div>
+              <label for="out-companhia" class="janela__rotulo janela__rotulo--pequeno">Companhia</label>
+              <input type="text" id="out-companhia" data-campo="companhia" class="janela__campo" autocomplete="off" maxlength="30" list="lista-companhias">
+            </div>
+            <div>
+              <label for="out-cidade" class="janela__rotulo janela__rotulo--pequeno">Destino</label>
+              <input type="text" id="out-cidade" data-campo="cidade" class="janela__campo" autocomplete="off" maxlength="30" placeholder="Ex.: BSB">
+            </div>
+            <div>
+              <label for="out-aeroporto" class="janela__rotulo janela__rotulo--pequeno">Aeroporto no evento</label>
+              <input type="text" id="out-aeroporto" data-campo="aeroporto" class="janela__campo" autocomplete="off" maxlength="30" placeholder="Ex.: GIG">
+            </div>
+            <div>
+              <label for="out-data" class="janela__rotulo janela__rotulo--pequeno">Data</label>
+              <input type="date" id="out-data" data-campo="data" class="janela__campo janela__campo--normal" autocomplete="off" >
+            </div>
+            <div>
+              <label for="out-horario" class="janela__rotulo janela__rotulo--pequeno">Horário do voo</label>
+              <input type="time" id="out-horario" data-campo="horario" class="janela__campo janela__campo--normal" autocomplete="off" >
+            </div>
+            <div>
+              <label for="out-transfer" class="janela__rotulo janela__rotulo--pequeno">Saída do transfer</label>
+              <input type="time" id="out-transfer" data-campo="transfer" class="janela__campo janela__campo--normal" autocomplete="off" >
+            </div>
+          </div>
+          <datalist id="lista-voos-out"></datalist>
+        </fieldset>
+      </div>
+
+      <fieldset class="grupo">
+        <legend class="grupo__titulo">Passageiros</legend>
+        <p class="janela__dica">
+          <strong>Enter</strong> vai para o próximo passageiro. Também dá para colar vários
+          nomes de uma vez, copiados do Excel.
+        </p>
+
+        <!-- Aparece quando o evento ainda não tem tipos ou grupos -->
+        <p class="janela__dica" id="lancar-sem-opcoes" hidden>
+          Quer separar os passageiros por tipo ou grupo?
+          <button type="button" class="botao-link" data-abrir-opcoes>Criar tipos e grupos</button>
+        </p>
+
+        <!-- Marcar hóspedes das Rooming Lists, sem digitar -->
+        <details class="lancar__rooming" id="lancar-rooming">
+          <summary>Escolher da Rooming List</summary>
+          <div class="lancar__escolha">
+            <label for="lancar-hotel" class="visualmente-oculto">Hotel</label>
+            <select id="lancar-hotel" class="janela__campo janela__campo--normal"></select>
+            <button type="button" class="botao-texto" id="lancar-todos">Marcar todos</button>
+            <button type="button" class="botao botao--pequeno" id="lancar-marcados">Adicionar marcados</button>
+          </div>
+          <ul class="lancar__hospedes" id="lancar-hospedes"></ul>
+        </details>
+
+        <ol class="lancar__linhas" id="lancar-linhas"></ol>
+        <button type="button" class="botao-texto" id="lancar-mais">+ Mais um passageiro</button>
+        <datalist id="lista-nomes"></datalist>
+      </fieldset>
+
+      <p class="janela__erro" id="erro-lancar" role="alert"></p>
+
+      <div class="janela__acoes">
+        <button type="button" class="botao botao--secundario" id="lancar-cancelar">Cancelar</button>
+        <button type="submit" value="outro" class="botao botao--secundario">Salvar e lançar outro voo</button>
+        <button type="submit" value="salvar" class="botao" id="lancar-salvar">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+
+  <!--
+    ==========================================================
+    JANELA 2 — EDITAR PASSAGEIRO
+    "Cancelar" é type="button" (e não submit): assim, apertar
+    Enter num campo SALVA, em vez de fechar e perder tudo.
+    ==========================================================
+  -->
+  <dialog class="janela janela--larga" id="janela-passageiro" aria-labelledby="janela-passageiro-titulo">
+    <form method="dialog" id="form-passageiro" novalidate>
+      <h2 class="janela__titulo" id="janela-passageiro-titulo">Editar passageiro</h2>
+
+      <fieldset class="grupo grupo--sem-borda">
+        <legend class="janela__rotulo">Sentido</legend>
+        <div class="ocupacoes ocupacoes--duas" id="passageiro-sentidos">
+          <label class="ocupacao">
+            <input type="radio" name="sentido" value="in">
+            <span class="ocupacao__nome">Chegada</span>
+          </label>
+          <label class="ocupacao">
+            <input type="radio" name="sentido" value="out">
+            <span class="ocupacao__nome">Saída</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div class="janela__grade">
+        <div class="janela__grade-cheia">
+          <label for="p-nome" class="janela__rotulo">Nome completo</label>
+          <input type="text" id="p-nome" name="nome" class="janela__campo" maxlength="80" autocomplete="off">
+        </div>
+        <div data-opcao="grupo">
+          <label for="p-grupo" class="janela__rotulo">Grupo <span class="janela__opcional">(opcional)</span></label>
+          <input type="text" id="p-grupo" name="grupo" class="janela__campo"
+                 autocomplete="off" maxlength="30" list="lista-grupos" placeholder="Ex.: empresa ou delegação">
+        </div>
+        <div data-opcao="tipo">
+          <label for="p-tipo" class="janela__rotulo">Tipo <span class="janela__opcional">(opcional)</span></label>
+          <input type="text" id="p-tipo" name="tipo" class="janela__campo janela__campo--normal"
+                 autocomplete="off" maxlength="30" list="lista-tipos" placeholder="Ex.: Convidado">
+        </div>
+        <div class="janela__grade-cheia">
+          <label for="p-hotel" class="janela__rotulo">Hotel <span class="janela__opcional">(opcional)</span></label>
+          <input type="text" id="p-hotel" name="hotel" class="janela__campo janela__campo--normal"
+                 maxlength="80" autocomplete="off" list="lista-hoteis" aria-describedby="dica-hotel">
+          <p class="janela__dica" id="dica-hotel"></p>
+        </div>
+        <div>
+          <label for="p-companhia" class="janela__rotulo">Companhia <span class="janela__opcional">(opcional)</span></label>
+          <input type="text" id="p-companhia" name="companhia" class="janela__campo"
+                 autocomplete="off" maxlength="30" list="lista-companhias">
+        </div>
+        <div>
+          <label for="p-voo" class="janela__rotulo">Voo <span class="janela__opcional">(opcional)</span></label>
+          <input type="text" id="p-voo" name="voo" class="janela__campo"
+                 autocomplete="off" maxlength="30" placeholder="Ex.: G3 1218/1028">
+        </div>
+        <div>
+          <label for="p-cidade" class="janela__rotulo"><span id="rotulo-cidade">Origem</span> <span class="janela__opcional">(opcional)</span></label>
+          <input type="text" id="p-cidade" name="cidade" class="janela__campo"
+                 autocomplete="off" maxlength="30" placeholder="Ex.: BSB">
+        </div>
+        <div>
+          <label for="p-aeroporto" class="janela__rotulo">Aeroporto no evento <span class="janela__opcional">(opcional)</span></label>
+          <input type="text" id="p-aeroporto" name="aeroporto" class="janela__campo"
+                 autocomplete="off" maxlength="30" placeholder="Ex.: GIG">
+        </div>
+        <div>
+          <label for="p-data" class="janela__rotulo">Data do voo <span class="janela__opcional">(opcional)</span></label>
+          <input type="date" id="p-data" name="data" class="janela__campo janela__campo--normal"
+                 autocomplete="off" >
+        </div>
+        <div>
+          <label for="p-horario" class="janela__rotulo"><span id="rotulo-horario">Horário</span> <span class="janela__opcional">(opcional)</span></label>
+          <input type="time" id="p-horario" name="horario" class="janela__campo janela__campo--normal"
+                 autocomplete="off" >
+        </div>
+        <div id="bloco-transfer">
+          <label for="p-transfer" class="janela__rotulo">Saída do transfer <span class="janela__opcional">(opcional)</span></label>
+          <input type="time" id="p-transfer" name="transfer" class="janela__campo janela__campo--normal"
+                 autocomplete="off" >
+        </div>
+        <div>
+          <label for="p-observacao" class="janela__rotulo">Observação <span class="janela__opcional">(opcional)</span></label>
+          <input type="text" id="p-observacao" name="observacao" class="janela__campo janela__campo--normal"
+                 autocomplete="off" maxlength="300">
+        </div>
+      </div>
+
+      <p class="janela__erro" id="erro-passageiro" role="alert"></p>
+
+      <div class="janela__acoes">
+        <button type="button" class="botao botao--secundario" id="botao-cancelar">Cancelar</button>
+        <button type="submit" class="botao" id="botao-salvar">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+
+  <!-- ==========================================================
+       JANELA 3 — IMPORTAR PLANILHA (malha-importar.js)
+       ========================================================== -->
+  <dialog class="janela janela--larga" id="janela-importar" aria-labelledby="janela-importar-titulo">
+    <form method="dialog" id="form-importar">
+      <h2 class="janela__titulo" id="janela-importar-titulo">Importar planilha da malha</h2>
+      <p class="importar__explicacao">
+        Escolha a planilha da Malha Aérea em Excel (.xlsx), com as abas
+        <strong>IN</strong> e <strong>OUT</strong> de cada aeroporto. Pode importar uma
+        versão nova por cima: quem já está na malha é atualizado, e ninguém é duplicado.
+      </p>
+      <label for="importar-arquivo" class="janela__rotulo">Planilha</label>
+      <input type="file" id="importar-arquivo" accept=".xlsx">
+
+      <!-- O que será adicionado e atualizado, antes de gravar -->
+      <div class="importar__resultado" id="importar-resultado" aria-live="polite"></div>
+
+      <div class="janela__acoes">
+        <button type="button" class="botao botao--secundario" id="botao-cancelar-importacao">Cancelar</button>
+        <button type="submit" class="botao" id="botao-confirmar-importacao" disabled>Importar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Sugestões usadas pelas janelas de adicionar e de editar -->
+  <datalist id="lista-hoteis"></datalist>
+  <datalist id="lista-grupos"></datalist>
+  <datalist id="lista-tipos"></datalist>
+  <datalist id="lista-companhias"></datalist>
+
+  <footer class="rodape">
+    <p>&copy; <span id="ano-atual">2026</span> Constela Eventos. Todos os direitos reservados.</p>
+  </footer>
+
+</body>
+</html>

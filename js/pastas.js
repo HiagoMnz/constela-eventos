@@ -77,7 +77,7 @@ function criarLinha(evento) {
     parâmetro que diz QUAL evento mostrar.
     encodeURIComponent protege caracteres especiais no endereço.
   */
-  const celulaNome = document.createElement('td');
+  const celulaNome = criar('td', 'tabela-eventos__nome');
   const link = criar('a', 'tabela-eventos__link');
   link.href = `evento.html?id=${encodeURIComponent(evento.id)}`;
   link.append(
@@ -88,15 +88,15 @@ function criarLinha(evento) {
   linha.appendChild(celulaNome);
 
   // --- Coluna: status (editável) ---
-  const celulaStatus = document.createElement('td');
+  const celulaStatus = criar('td', 'tabela-eventos__status');
   celulaStatus.appendChild(criarSeletorStatus(evento));
   linha.appendChild(celulaStatus);
 
   // --- Coluna: data ---
-  linha.appendChild(criar('td', '', formatarData(evento.data)));
+  linha.appendChild(criar('td', 'tabela-eventos__data', formatarData(evento.data)));
 
   // --- Coluna: proximidade ---
-  const celulaProx = document.createElement('td');
+  const celulaProx = criar('td', 'tabela-eventos__proximidade');
   const proximidade = calcularProximidade(evento.data);
   if (proximidade) {
     const bolinha = criar('span', `proximidade ${proximidade.classe}`);

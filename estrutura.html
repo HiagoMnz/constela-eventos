@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  CONSTELA EVENTOS — Página da ESTRUTURA de um evento
+  ------------------------------------------------------------
+  O resumo de todos os serviços contratados: hospedagem, A&B,
+  salas, equipamentos e outros. O endereço diz qual abrir:
+      estrutura.html?evento=<id do evento>&estrutura=<id do serviço>
+
+  A mesma página serve para as três fases:
+      Proposta → Estrutura → Fechamento
+
+  Os scripts estão divididos por assunto:
+    js/estrutura-calculos.js → as contas (totais, taxas...)
+    js/estrutura.js          → a tela e o salvamento
+    js/juntar-estrutura.js   → duas pessoas editando juntas
+    js/estrutura-conteudo.js → textos da prévia e do PDF
+    js/estrutura-previa.js   → a prévia geral
+    js/estrutura-pdf.js      → o PDF
+  ============================================================
+-->
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Constela Eventos — estrutura do evento.">
+  <title>Estrutura do evento | Constela Eventos</title>
+
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- A ORDEM IMPORTA: cada script usa o que os de cima criaram -->
+  <script src="js/vendor/supabase.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/demo.js" defer></script>
+  <script src="js/sessao.js" defer></script>
+  <script src="js/comum.js" defer></script>
+  <script src="js/dados.js" defer></script>
+  <script src="js/vendor/jspdf.umd.min.js" defer></script>
+  <script src="js/vendor/jspdf.plugin.autotable.min.js" defer></script>
+  <script src="js/juntar-rooming.js" defer></script>
+  <script src="js/juntar-estrutura.js" defer></script>
+  <script src="js/estrutura-calculos.js" defer></script>
+  <script src="js/estrutura-conteudo.js" defer></script>
+  <script src="js/pdf-comum.js" defer></script>
+  <script src="js/estrutura-pdf.js" defer></script>
+  <script src="js/estrutura.js" defer></script>
+  <script src="js/estrutura-previa.js" defer></script>
+</head>
+<!-- pagina-protegida: o conteúdo só aparece depois do login (sessao.js) -->
+<body class="pagina-protegida">
+
+  <!-- HEADER: igual ao das outras páginas (comentários no index.html) -->
+  <header class="cabecalho">
+    <div class="cabecalho__esquerda">
+      <button class="menu-botao" type="button"
+              aria-label="Abrir menu de navegação"
+              aria-expanded="false"
+              aria-controls="menu-navegacao">
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+      </button>
+
+      <nav id="menu-navegacao" class="menu" aria-label="Navegação rápida">
+        <ul class="menu__lista">
+          <li><a href="index.html" class="menu__link">Página inicial</a></li>
+          <li><a href="pastas.html" class="menu__link">Eventos</a></li>
+        </ul>
+      </nav>
+
+      <a href="index.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
+        <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
+        <span class="marca__textos" aria-hidden="true">
+          <span class="marca__nome">Constela</span>
+          <span class="marca__sub">Eventos</span>
+        </span>
+      </a>
+      <a href="mailto:eventos@constela.com.br" class="cabecalho__email">
+        eventos@constela.com.br
+      </a>
+    </div>
+
+    <div class="cabecalho__direita">
+      <!-- O nome de quem entrou é colocado pelo sessao.js -->
+      <span class="cabecalho__usuario"></span>
+    </div>
+  </header>
+
+  <main class="principal">
+    <div class="conteudo">
+
+      <nav class="trilha" aria-label="Você está em">
+        <ol>
+          <li><a href="index.html">Página inicial</a></li>
+          <li><a href="pastas.html">Pastas dos eventos</a></li>
+          <li><a href="pastas.html" id="trilha-evento">Evento</a></li>
+          <li aria-current="page" id="trilha-estrutura">Estrutura do evento</li>
+        </ol>
+      </nav>
+
+      <a href="pastas.html" class="voltar" id="botao-voltar">
+        <svg class="voltar__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+          <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+        </svg>
+        Voltar para os serviços do evento
+      </a>
+
+      <!-- Fica escondido até os dados chegarem do banco -->
+      <div id="estrutura-conteudo" hidden>
+
+        <!-- ===== TOPO ===== -->
+        <section class="evento-topo rooming-topo" aria-labelledby="es-nome">
+          <div>
+            <p class="evento-topo__codigo" id="es-evento">—</p>
+            <h1 class="pagina-titulo" id="es-nome">Estrutura do evento</h1>
+            <dl class="evento-topo__info">
+              <div><dt>Estrutura</dt><dd id="es-estrutura">—</dd></div>
+              <div><dt>Período</dt><dd id="es-periodo">—</dd></div>
+              <div><dt>Local</dt><dd id="es-local">—</dd></div>
+              <div><dt>Hotel</dt><dd id="es-hotel">—</dd></div>
+              <div><dt>Total do cliente</dt><dd id="es-total">—</dd></div>
+            </dl>
+          </div>
+          <div class="rooming-topo__acoes">
+            <button type="button" class="botao botao--secundario" id="botao-dados">
+              <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+              Dados gerais
+            </button>
+            <button type="button" class="botao botao--secundario" id="botao-previa">
+              <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>
+              </svg>
+              Prévia
+            </button>
+            <button type="button" class="botao" id="botao-exportar">
+              <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+              Baixar PDF
+            </button>
+          </div>
+        </section>
+
+        <!-- ===== FASES: Proposta, Estrutura, Fechamento ===== -->
+        <section class="fases" aria-label="Fase do evento">
+          <ol class="fases__lista" id="es-fases"></ol>
+          <div class="fases__acoes">
+            <button type="button" class="botao-texto" id="botao-voltar-fase" hidden></button>
+            <button type="button" class="botao botao--pequeno" id="botao-avancar"></button>
+          </div>
+        </section>
+
+        <!-- ===== SERVIÇOS ===== -->
+        <div class="estrutura-barra">
+          <h2 class="secao-titulo">Serviços contratados</h2>
+          <!-- Como as abas CLIENTE e FORNECEDOR da planilha -->
+          <fieldset class="alternador" id="alternador-lado">
+            <legend class="visualmente-oculto">Mostrar valores de</legend>
+            <label class="alternador__opcao">
+              <input type="radio" name="lado" value="cliente" checked autocomplete="off"><span>Cliente</span>
+            </label>
+            <label class="alternador__opcao">
+              <input type="radio" name="lado" value="fornecedor" autocomplete="off"><span>Fornecedor</span>
+            </label>
+          </fieldset>
+        </div>
+
+        <!-- O JavaScript desenha um cartão para cada bloco -->
+        <div id="lista-blocos"></div>
+
+        <div class="estrutura-novo">
+          <label for="tipo-bloco">Precisa de mais um bloco (outro hotel, outro fornecedor)?</label>
+          <select id="tipo-bloco" class="celula"></select>
+          <button type="button" class="botao botao--secundario botao--pequeno" id="botao-adicionar-bloco">Adicionar bloco</button>
+        </div>
+
+        <!-- ===== RESUMO ===== -->
+        <section class="bloco" aria-labelledby="titulo-resumo">
+          <h2 class="secao-titulo" id="titulo-resumo">Resumo interno</h2>
+          <p class="janela__dica">Só a equipe vê esta parte. Ela não sai em nenhum PDF.</p>
+          <div class="bloco__rolagem">
+            <table class="tabela-resumo">
+              <thead>
+                <tr>
+                  <th scope="col">Serviço</th><th scope="col">Fornecedor</th>
+                  <th scope="col" class="numero">Cliente</th><th scope="col" class="numero">Custo do fornecedor</th>
+                  <th scope="col" class="numero">Comissão a receber</th>
+                </tr>
+              </thead>
+              <tbody id="resumo-corpo"></tbody>
+            </table>
+          </div>
+          <dl class="bloco__contas bloco__contas--direita">
+            <div class="bloco__conta">
+              <dt>Comissão da agência <span id="campo-comissao"></span>%</dt><dd id="total-comissao-agencia"></dd>
+            </div>
+            <div class="bloco__conta"><dt>Total do cliente</dt><dd id="total-cliente"></dd></div>
+            <div class="bloco__conta"><dt>Custo dos fornecedores</dt><dd id="total-fornecedor"></dd></div>
+            <div class="bloco__conta"><dt>Comissões a receber</dt><dd id="total-comissoes"></dd></div>
+            <div class="bloco__conta bloco__conta--total"><dt>Resultado da agência</dt><dd id="total-resultado"></dd></div>
+          </dl>
+          <p class="texto-alerta previa-aviso" id="resumo-aviso" aria-live="polite"></p>
+        </section>
+
+        <!-- ===== COMPARAÇÃO (aparece depois da 1ª mudança de fase) ===== -->
+        <section class="bloco" id="secao-comparacao" aria-labelledby="titulo-comparacao" hidden>
+          <h2 class="secao-titulo" id="titulo-comparacao">O que mudou em cada fase</h2>
+          <p class="janela__dica">Valores do cliente, com taxas. A diferença é entre a primeira fase e agora.</p>
+          <div class="bloco__rolagem">
+            <table class="tabela-resumo">
+              <thead><tr id="comparacao-topo"></tr></thead>
+              <tbody id="comparacao-corpo"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <p class="aviso-vazio" id="estrutura-nao-encontrada" hidden>
+        Estrutura não encontrada. <a href="pastas.html">Voltar para a lista de eventos</a>.
+      </p>
+    </div>
+  </main>
+
+  <!-- Sugestões que aparecem enquanto a pessoa digita -->
+  <datalist id="sugestoes-refeicoes">
+    <option value="Café da manhã"></option><option value="Almoço"></option><option value="Jantar"></option>
+    <option value="Coffee break"></option><option value="Pacote de bebidas"></option><option value="Coquetel"></option>
+    <option value="Almoço não privativo"></option><option value="Jantar não privativo"></option>
+  </datalist>
+  <datalist id="sugestoes-servico-sala">
+    <option value="Garrafa de água"></option><option value="Garrafa de café"></option>
+    <option value="Galão de água"></option><option value="Térmica de café"></option>
+  </datalist>
+  <!-- Estas o JavaScript preenche com o que já foi digitado -->
+  <datalist id="sugestoes-salas"></datalist>
+  <datalist id="sugestoes-reunioes"></datalist>
+  <datalist id="sugestoes-equipamentos"></datalist>
+  <datalist id="sugestoes-outros"></datalist>
+  <datalist id="sugestoes-grupos"></datalist>
+  <datalist id="sugestoes-fornecedores"></datalist>
+
+  <!-- ===== JANELA: DADOS GERAIS ===== -->
+  <dialog class="janela janela--larga" id="janela-dados" aria-labelledby="janela-dados-titulo">
+    <form method="dialog" id="form-dados" novalidate>
+      <h2 class="janela__titulo" id="janela-dados-titulo">Dados gerais</h2>
+      <label for="dg-nome" class="janela__rotulo">Nome desta estrutura</label>
+      <input id="dg-nome" name="nome" class="janela__campo janela__campo--normal" autocomplete="off" type="text" maxlength="60" aria-describedby="dg-nome-dica">
+      <p class="janela__dica" id="dg-nome-dica">Aparece no cartão do evento e no nome do arquivo PDF.</p>
+      <p class="janela__dica">Os dados abaixo aparecem no topo do PDF. Cliente, nome e número do evento vêm do cadastro.</p>
+      <div class="janela__grade">
+        <div>
+          <label for="dg-cnpj" class="janela__rotulo">CNPJ/CPF</label>
+          <input id="dg-cnpj" name="cnpj" class="janela__campo janela__campo--normal" autocomplete="off" type="text" maxlength="120">
+        </div>
+        <div>
+          <label for="dg-solicitante" class="janela__rotulo">Solicitante</label>
+          <input id="dg-solicitante" name="solicitante" class="janela__campo janela__campo--normal" autocomplete="off" type="text" maxlength="120">
+        </div>
+        <div>
+          <label for="dg-telefone" class="janela__rotulo">Telefone</label>
+          <input id="dg-telefone" name="telefone" class="janela__campo janela__campo--normal" autocomplete="off" type="tel" maxlength="40">
+        </div>
+        <div>
+          <label for="dg-email" class="janela__rotulo">E-mail</label>
+          <input id="dg-email" name="email" class="janela__campo janela__campo--normal" autocomplete="off" type="email" maxlength="120">
+        </div>
+        <div>
+          <label for="dg-inicio" class="janela__rotulo">Início do evento</label>
+          <input id="dg-inicio" name="inicio" class="janela__campo janela__campo--normal" autocomplete="off" type="date">
+        </div>
+        <div>
+          <label for="dg-fim" class="janela__rotulo">Fim do evento</label>
+          <input id="dg-fim" name="fim" class="janela__campo janela__campo--normal" autocomplete="off" type="date">
+        </div>
+        <div>
+          <label for="dg-local" class="janela__rotulo">Local</label>
+          <input id="dg-local" name="local" class="janela__campo janela__campo--normal" autocomplete="off" type="text" maxlength="120" placeholder="Ex.: Rio de Janeiro/RJ">
+        </div>
+        <div>
+          <label for="dg-hotel" class="janela__rotulo">Hotel</label>
+          <input id="dg-hotel" name="hotel" class="janela__campo janela__campo--normal" autocomplete="off" type="text" maxlength="120">
+        </div>
+      </div>
+      <p class="janela__erro" id="erro-dados" aria-live="polite"></p>
+      <div class="janela__acoes">
+        <!-- type="button": assim a tecla Enter salva, em vez de cancelar -->
+        <button type="button" class="botao botao--secundario" id="cancelar-dados">Cancelar</button>
+        <button type="submit" value="salvar" class="botao">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== JANELA: PRÉVIA GERAL ===== -->
+  <dialog class="janela janela--previa" id="janela-previa" aria-labelledby="janela-previa-titulo">
+    <form method="dialog">
+      <div class="previa-topo">
+        <h2 class="janela__titulo" id="janela-previa-titulo">Prévia</h2>
+
+        <!-- Alternar entre valores do cliente e do fornecedor -->
+        <fieldset class="alternador">
+          <legend class="visualmente-oculto">Mostrar valores de</legend>
+          <label class="alternador__opcao">
+            <input type="radio" name="previa-lado" value="cliente" checked>
+            <span>Cliente</span>
+          </label>
+          <label class="alternador__opcao">
+            <input type="radio" name="previa-lado" value="fornecedor">
+            <span>Fornecedor</span>
+          </label>
+        </fieldset>
+      </div>
+
+      <!-- Todo o conteúdo da prévia é montado pelo JS -->
+      <div id="previa-conteudo"></div>
+
+      <div class="janela__acoes">
+        <button type="submit" value="fechar" class="botao botao--secundario">Fechar</button>
+        <button type="button" class="botao" id="previa-exportar">Baixar PDF</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== JANELA: BAIXAR PDF ===== -->
+  <dialog class="janela" id="janela-exportar" aria-labelledby="janela-exportar-titulo">
+    <form method="dialog" id="form-exportar">
+      <h2 class="janela__titulo" id="janela-exportar-titulo">Baixar PDF</h2>
+      <div class="opcoes-exportar" role="radiogroup" aria-label="Quais valores">
+        <label class="opcao-cartao">
+          <input type="radio" name="modo" value="cliente" checked>
+          <span class="opcao-cartao__titulo">Cliente</span>
+          <span class="opcao-cartao__texto">Valores cobrados, sem custo nem comissão.</span>
+        </label>
+        <label class="opcao-cartao">
+          <input type="radio" name="modo" value="fornecedor">
+          <span class="opcao-cartao__titulo">Fornecedor</span>
+          <span class="opcao-cartao__texto">Valores combinados com o fornecedor e a comissão.</span>
+        </label>
+      </div>
+      <label for="ex-versao" class="janela__rotulo">Fase</label>
+      <select id="ex-versao" name="versao" class="janela__campo janela__campo--normal"></select>
+      <label for="ex-fornecedor" class="janela__rotulo">Serviços de</label>
+      <select id="ex-fornecedor" name="fornecedor" class="janela__campo janela__campo--normal"></select>
+      <p class="janela__erro" id="erro-exportar" aria-live="polite"></p>
+      <div class="janela__acoes">
+        <button type="submit" value="cancelar" formnovalidate class="botao botao--secundario">Cancelar</button>
+        <button type="submit" value="baixar" class="botao">Baixar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="rodape">
+    <p>&copy; <span id="ano-atual">2026</span> Constela Eventos. Todos os direitos reservados.</p>
+  </footer>
+
+</body>
+</html>

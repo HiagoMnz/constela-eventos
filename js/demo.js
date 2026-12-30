@@ -36,6 +36,80 @@ function demoData(dias) {
   return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
 }
 
+// Uma linha da malha aérea. sentido: 'in' = chegada, 'out' = saída
+function demoPassageiro(id, sentido, nome, grupo, tipo, voo, cidade, data, horario, extras = {}) {
+  return {
+    id, servico_id: 's3', sentido, nome, grupo, tipo, voo, cidade, data, horario,
+    hotel: '', companhia: voo && 'VIA EXEMPLO', aeroporto: 'GIG', transfer: null, observacao: '',
+    criado_em: new Date().toISOString(), atualizado_em: new Date().toISOString(), ...extras,
+  };
+}
+
+function demoMalha() {
+  const [chegada, saida] = [demoData(14), demoData(17)];
+  return [
+    // Quem está na Rooming List recebe o hotel dela sozinho
+    demoPassageiro('p01', 'in', 'PESSOA EXEMPLO UM', 'VENDAS', 'Convidado', 'VX 1020', 'BSB', chegada, '08:40'),
+    demoPassageiro('p02', 'in', 'PESSOA EXEMPLO DOIS', 'VENDAS', 'Convidado', 'VX 1020', 'BSB', chegada, '08:40'),
+    demoPassageiro('p03', 'in', 'PESSOA EXEMPLO TRÊS', 'DIRETORIA', 'Palestrante', 'VX 3344', 'CGH', chegada, '11:15', { aeroporto: 'SDU', observacao: 'Recepção com placa' }),
+    demoPassageiro('p04', 'in', 'PESSOA EXEMPLO QUATRO', 'RH', 'Convidado', 'VX 2718', 'REC', chegada, '14:05'),
+    demoPassageiro('p05', 'in', 'PESSOA EXEMPLO CINCO', 'RH', 'Convidado', 'VX 2718', 'REC', chegada, '14:05'),
+    demoPassageiro('p06', 'in', 'PESSOA EXEMPLO SETE', 'DIRETORIA', 'Palestrante', '', 'POA', null, null, { observacao: 'Aguardando a passagem' }),
+    demoPassageiro('p07', 'out', 'PESSOA EXEMPLO UM', 'VENDAS', 'Convidado', 'VX 1021', 'BSB', saida, '13:20', { transfer: '10:00' }),
+    demoPassageiro('p08', 'out', 'PESSOA EXEMPLO DOIS', 'VENDAS', 'Convidado', 'VX 1021', 'BSB', saida, '13:20', { transfer: '10:00' }),
+    demoPassageiro('p09', 'out', 'PESSOA EXEMPLO TRÊS', 'DIRETORIA', 'Palestrante', 'VX 3345', 'CGH', saida, '16:45', { aeroporto: 'SDU', transfer: '14:15' }),
+    demoPassageiro('p10', 'out', 'PESSOA EXEMPLO QUATRO', 'RH', 'Convidado', 'VX 2719', 'REC', saida, '18:10', { transfer: '15:00' }),
+  ];
+}
+
+/*
+  Uma Estrutura do evento (o formato está no topo do estrutura.js).
+  "mudanca" = quantas pessoas a mais que na proposta: é o que
+  faz aparecer a diferença entre o proposto e o realizado.
+*/
+function demoEstrutura({ fase, inicio, fim, hotel, diaria, mudanca = 0 }) {
+  const montarBlocos = (pessoas) => {
+    let n = 0;
+    const item = (campos, cliente, fornecedor) => ({ id: `i${++n}`, diarias: 1, ...campos, valor: { cliente, fornecedor } });
+    const bloco = (tipo, titulo, [servico, iss, issFornecedor, comissao], itens, fornecedor = '') => ({
+      id: `b-${tipo}`, tipo, titulo, fornecedor, observacoes: '', issSobreServico: 0, itens,
+      taxas: { cliente: { servico, iss }, fornecedor: { servico: 0, iss: issFornecedor, comissao } },
+    });
+    return [
+      bloco('hospedagem', 'Hospedagem', [10, 5, 5, 10], [
+        item({ descricao: 'Standard duplo', qtde: pessoas / 2, checkin: inicio, checkout: fim }, diaria, diaria - 60),
+        item({ descricao: 'Luxo single', qtde: 4, checkin: inicio, checkout: fim }, diaria + 180, diaria + 100),
+      ]),
+      bloco('ab', 'Alimentos & Bebidas', [10, 0, 0, 0], [
+        item({ data: inicio, horario: '20:00', descricao: 'Jantar', qtde: pessoas, servicoDeSala: false }, 140, 120),
+        item({ data: inicio, sala: 'Sala Vega', descricao: 'Café e água', qtde: 2, servicoDeSala: true }, 90, 70),
+      ]),
+      bloco('salas', 'Salas', [0, 5, 5, 10], [
+        item({ data: inicio, sala: 'Sala Vega', pax: 80, qtde: 1, diarias: 2, descricao: 'Plenária', montagem: 'Auditório para 80 pessoas' }, 3200, 2700),
+      ]),
+      bloco('equipamentos', 'Equipamentos', [10, 5, 0, 0], [
+        item({ data: inicio, sala: 'Sala Vega', descricao: 'Projetor', qtde: 1 }, 650, 480),
+        item({ data: inicio, sala: 'Sala Vega', descricao: 'Microfone sem fio', qtde: 4 }, 120, 80),
+      ], 'Som & Luz Exemplo'),
+      bloco('outros', 'Outros Serviços', [0, 0, 0, 0], [
+        item({ data: inicio, sala: '', descricao: 'Van para o aeroporto', qtde: 3 }, 480, 390),
+      ], 'Transporte Exemplo'),
+    ];
+  };
+
+  const fases = ['proposta', 'estrutura', 'fechamento'];
+  return {
+    fase, inicio, fim, hotel, local: 'Cidade Exemplo',
+    cnpj: '', solicitante: 'Pessoa Exemplo', telefone: '', email: 'cliente@exemplo.com',
+    comissaoAgencia: 0,
+    blocos: montarBlocos(40 + mudanca),
+    // As fases já vencidas guardam uma cópia de como estavam
+    versoes: fases.slice(0, fases.indexOf(fase)).map((anterior) => ({
+      fase: anterior, em: new Date().toISOString(), por: 'Visitante', blocos: montarBlocos(40), comissaoAgencia: 0,
+    })),
+  };
+}
+
 function demoDadosIniciais() {
   const criado_em = new Date().toISOString();
   const precos = (cliente) => ({
@@ -66,6 +140,23 @@ function demoDadosIniciais() {
     servicos: [
       { id: 's1', evento_id: 'e3', tipo: 'rooming', nome: 'Hotel Exemplo', criado_em },
       { id: 's2', evento_id: 'e3', tipo: 'pasta', nome: 'CREDENCIAMENTO', criado_em },
+      { id: 's3', evento_id: 'e3', tipo: 'malha', nome: 'Malha Aérea', criado_em },
+      { id: 's4', evento_id: 'e3', tipo: 'estrutura', nome: 'Hotel Exemplo', criado_em },
+      { id: 's5', evento_id: 'e3', tipo: 'estrutura', nome: 'Pousada Modelo', criado_em },
+      { id: 's6', evento_id: 'e1', tipo: 'estrutura', nome: 'Hotel Exemplo', criado_em },
+    ],
+    malha_passageiros: demoMalha(),
+    evento_opcoes: [
+      { id: 'o1', evento_id: 'e3', campo: 'tipo', nome: 'Convidado', criado_em },
+      { id: 'o2', evento_id: 'e3', campo: 'tipo', nome: 'Palestrante', criado_em },
+      { id: 'o3', evento_id: 'e3', campo: 'grupo', nome: 'VENDAS', criado_em },
+      { id: 'o4', evento_id: 'e3', campo: 'grupo', nome: 'RH', criado_em },
+      { id: 'o5', evento_id: 'e3', campo: 'grupo', nome: 'DIRETORIA', criado_em },
+    ],
+    estruturas: [
+      { servico_id: 's4', atualizado_em: criado_em, dados: demoEstrutura({ fase: 'estrutura', inicio: demoData(14), fim: demoData(17), hotel: 'Hotel Exemplo', diaria: 460, mudanca: 6 }) },
+      { servico_id: 's5', atualizado_em: criado_em, dados: demoEstrutura({ fase: 'proposta', inicio: demoData(14), fim: demoData(17), hotel: 'Pousada Modelo', diaria: 390 }) },
+      { servico_id: 's6', atualizado_em: criado_em, dados: demoEstrutura({ fase: 'fechamento', inicio: demoData(-20), fim: demoData(-17), hotel: 'Hotel Exemplo', diaria: 420, mudanca: 10 }) },
     ],
     roomings: [{
       servico_id: 's1',
@@ -111,11 +202,27 @@ function demoGuardar(dados) {
   sessionStorage.setItem(DEMO_CHAVE, JSON.stringify(dados));
 }
 
-// Mesmas regras do esquema.sql: apagar um evento leva junto os
-// serviços dele, e apagar um serviço leva junto a rooming.
+// Mesmas regras do banco: apagar um evento leva junto os serviços
+// dele, e apagar um serviço leva junto o que está dentro
 function demoApagarDependentes(dados) {
   dados.servicos = dados.servicos.filter((s) => dados.eventos.some((e) => e.id === s.evento_id));
-  dados.roomings = dados.roomings.filter((r) => dados.servicos.some((s) => s.id === r.servico_id));
+  dados.evento_opcoes = dados.evento_opcoes.filter((o) => dados.eventos.some((e) => e.id === o.evento_id));
+  ['roomings', 'estruturas', 'malha_passageiros'].forEach((tabela) => {
+    dados[tabela] = dados[tabela].filter((l) => dados.servicos.some((s) => s.id === l.servico_id));
+  });
+}
+
+// O que não pode repetir em cada tabela (o "unique" do SQL)
+const DEMO_UNICOS = {
+  eventos: ['numero'],
+  roomings: ['servico_id'],
+  estruturas: ['servico_id'],
+  evento_opcoes: ['evento_id', 'campo', 'nome'],
+};
+
+function demoRepetido(dados, tabela, linha) {
+  const colunas = DEMO_UNICOS[tabela];
+  return Boolean(colunas) && dados[tabela].some((l) => l.id !== linha.id && colunas.every((c) => l[c] === linha[c]));
 }
 
 
@@ -132,13 +239,15 @@ class DemoConsulta {
     this.filtros = [];
   }
 
-  select() { return this; }
-  insert(linha) { this.acao = 'insert'; this.linha = linha; return this; }
+  select(colunas, { count, head } = {}) { this.contar = count; this.soTotal = head; return this; }
+  // Aceita uma linha ou uma lista: [].concat() transforma as duas em lista
+  insert(linhas) { this.acao = 'insert'; this.novas = [].concat(linhas); return this; }
   update(campos) { this.acao = 'update'; this.linha = campos; return this; }
   delete() { this.acao = 'delete'; return this; }
   eq(coluna, valor) { this.filtros.push((l) => l[coluna] === valor); return this; }
   in(coluna, valores) { this.filtros.push((l) => valores.includes(l[coluna])); return this; }
   order(coluna) { this.ordem = coluna; return this; }
+  range(de, ate) { this.faixa = [de, ate + 1]; return this; }
   single() { this.uma = true; return this; }
   maybeSingle() { this.uma = true; return this; }
 
@@ -150,19 +259,19 @@ class DemoConsulta {
     const dados = demoLer();
     let linhas = dados[this.tabela].filter((l) => this.filtros.every((passa) => passa(l)));
 
-    if (this.acao === 'insert' || this.acao === 'update') {
-      // O número do evento é único, como no banco de verdade
-      const repetido = this.tabela === 'eventos' && this.linha.numero !== undefined
-        && dados.eventos.some((e) => e.numero === this.linha.numero && !(this.acao === 'update' && linhas.includes(e)));
-      if (repetido) return { data: null, error: { code: '23505', message: 'Número repetido' } };
-    }
-
     if (this.acao === 'insert') {
-      const nova = { id: crypto.randomUUID(), criado_em: new Date().toISOString(), ...this.linha };
-      dados[this.tabela].push(nova);
-      linhas = [nova];
+      const agora = new Date().toISOString();
+      linhas = this.novas.map((nova) => ({ id: crypto.randomUUID(), criado_em: agora, atualizado_em: agora, ...nova }));
+      dados[this.tabela].push(...linhas);
     }
     if (this.acao === 'update') linhas.forEach((l) => Object.assign(l, this.linha));
+
+    // Repetiu? Devolve o erro sem guardar nada, como o banco de verdade
+    const gravou = this.acao === 'insert' || this.acao === 'update';
+    if (gravou && linhas.some((l) => demoRepetido(dados, this.tabela, l))) {
+      return { data: null, error: { code: '23505', message: 'Valor repetido' } };
+    }
+
     if (this.acao === 'delete') {
       dados[this.tabela] = dados[this.tabela].filter((l) => !linhas.includes(l));
       demoApagarDependentes(dados);
@@ -172,7 +281,10 @@ class DemoConsulta {
     if (this.ordem) {
       linhas.sort((a, b) => String(a[this.ordem]).localeCompare(String(b[this.ordem])));
     }
-    return { data: this.uma ? linhas[0] || null : linhas, error: null };
+    const count = this.contar ? linhas.length : null;
+    if (this.soTotal) return { data: null, count, error: null };
+    if (this.faixa) linhas = linhas.slice(...this.faixa);
+    return { data: this.uma ? linhas[0] || null : linhas, count, error: null };
   }
 }
 
