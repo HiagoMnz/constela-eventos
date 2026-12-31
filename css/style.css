@@ -4147,6 +4147,25 @@ button.fases__item--atual {
   margin-top: 6px;
 }
 
+.puxar__resumo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  margin: 12px 0 8px;
+}
+
+.puxar__lista {
+  max-height: 38vh;
+}
+
+.puxar__hotel {
+  display: block;
+  padding-left: 21px;
+  color: var(--cinza-texto);
+}
+
 .confirmar__aviso {
   margin: 0 0 10px;
 }

@@ -11,6 +11,7 @@
      credenciamento-itens.js    → atender a pessoa, itens e estoque
      credenciamento-qrcode.js   → o QR Code que o participante lê
      credenciamento-importar.js → importar a planilha
+     credenciamento-puxar.js    → puxar da hospedagem e da malha
    ============================================================ */
 
 let itens = [];              // [{ id, nome, opcao, quantidade }]
@@ -58,7 +59,7 @@ const LISTA = {
   varios: 'pessoas',
   tituloNovo: 'Nova pessoa',
   tituloEditar: 'Editar pessoa',
-  vazio: 'Ninguém na lista ainda. Use "Importar planilha" ou "Adicionar pessoa".',
+  vazio: 'Ninguém na lista ainda. Use "Puxar do evento", "Importar planilha" ou "Adicionar pessoa".',
   ordem: { chave: 'nome', crescente: true },
   limite: 200,
   colunas: [
