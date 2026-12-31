@@ -260,6 +260,30 @@ function demoDados() {
       .map(([pessoa_id, item_id]) => ({ pessoa_id, item_id, servico_id: 's9', entregue_em: agora })),
   };
 
+  // O e3 é o modelo: os outros eventos recebem uma cópia de tudo o que
+  // ele tem, com ids próprios, para nenhuma pasta abrir vazia.
+  // "dias" = quanto as datas de viagem e hospedagem andam em cada cópia
+  const modelo = JSON.stringify(Object.fromEntries(Object.entries(dados)
+    .filter(([tabela]) => !['logado', 'agencias', 'perfis', 'convites', 'eventos'].includes(tabela))
+    .map(([tabela, linhas]) => [tabela, linhas.filter((linha) => (linha.servico_id || linha.id) !== 's6')])));
+  const andar = (data, dias) => {
+    const [ano, mes, dia] = data.split('-').map(Number);
+    return new Date(Date.UTC(ano, mes - 1, dia + dias)).toISOString().slice(0, 10);
+  };
+  [['e1', -35], ['e2', -14], ['e4', 45], ['e5', 75], ['e6', 15]].forEach(([evento, dias]) => {
+    const { agencia_id } = dados.eventos.find(({ id }) => id === evento);
+    const copia = JSON.parse(modelo.replace(/"(s|ct|cr|it|pr|v|p)(\d+)"/g, `"$1$2-${evento}"`).replaceAll('"e3"', `"${evento}"`));
+    Object.entries(copia).forEach(([tabela, linhas]) => {
+      const viagem = ['malha_passageiros', 'roomings', 'estruturas'].includes(tabela);
+      const prontas = viagem
+        ? JSON.parse(JSON.stringify(linhas).replace(/"(\d{4}-\d{2}-\d{2})"/g, (_, data) => `"${andar(data, dias)}"`))
+        : linhas;
+      // O e1 já tem a estrutura dele, no Fechamento
+      const cabe = (linha) => evento !== 'e1' || !/^s[45]-/.test(linha.servico_id || linha.id || '');
+      dados[tabela].push(...prontas.filter(cabe).map((linha) => ({ ...linha, agencia_id })));
+    });
+  });
+
   // Todo evento já nasce com estes tipos (participantes.sql)
   dados.eventos.forEach(({ id, agencia_id }) => ['Participante', 'Acompanhante', 'CHD'].forEach((nome) => {
     dados.evento_opcoes.push({ agencia_id, evento_id: id, campo: 'tipo', nome });
@@ -281,7 +305,12 @@ function demoDados() {
    ------------------------------------------------------------ */
 const SEM_PROJETO = typeof SUPABASE_URL === 'undefined' || SUPABASE_URL.includes('SEU-PROJETO');
 
-if (SEM_PROJETO && !sessionStorage.getItem('constela:simulacao')) {
+// O endereço deste arquivo muda a cada publicação (?v=...): com versão nova,
+// os dados de exemplo recomeçam, mesmo em uma aba que já estava aberta
+const VERSAO_DEMO = document.currentScript.src;
+
+if (SEM_PROJETO && (!sessionStorage.getItem('constela:simulacao') || sessionStorage.getItem('constela:versao-demo') !== VERSAO_DEMO)) {
+  sessionStorage.setItem('constela:versao-demo', VERSAO_DEMO);
   sessionStorage.setItem('constela:simulacao', JSON.stringify(demoDados()));
 }
 
