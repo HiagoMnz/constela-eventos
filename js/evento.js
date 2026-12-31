@@ -7,7 +7,8 @@
    4. Os serviços do evento (vêm do banco)
    5. Desenha os cartões dos serviços
    6. Botão "Adicionar" e seu menu de opções
-   7. Janela que pede o nome (pasta nova, estrutura nova)
+   7. Janela que pede o nome (pasta, estrutura) e o link da pasta
+   8. Resumo financeiro
    ============================================================ */
 
 
@@ -63,7 +64,7 @@ function mostrarDadosDoEvento() {
 const TIPOS = {
   pasta: {
     rotulo: 'Pasta',
-    descricao: 'Arquivos e contratos',
+    descricao: 'Clique para colar o link',
     cor: 'estrela',
     unico: false,
     emBreve: false,
@@ -95,11 +96,27 @@ const TIPOS = {
   },
   contatos: {
     rotulo: 'Registro de contatos',
-    descricao: 'Fornecedores e pessoas-chave',
+    descricao: 'Quem procurou a equipe',
     cor: 'suave',
     unico: true,
-    emBreve: true,
+    emBreve: false,
     icone: '<path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>',
+  },
+  vendas: {
+    rotulo: 'Lista de vendas',
+    descricao: 'Quem comprou e como pagou',
+    cor: 'estrela',
+    unico: true,
+    emBreve: false,
+    icone: '<path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7.2 14.6l.9-1.6h7.4c.8 0 1.4-.4 1.8-1l3.9-7L19.4 4l-3.9 7h-7L4.3 2H1v2h2l3.6 7.6L5.2 14c-.7 1.3.3 3 1.8 3h12v-2H7.4c-.1 0-.2-.1-.2-.4z"/>',
+  },
+  credenciamento: {
+    rotulo: 'Credenciamento',
+    descricao: 'Chegada e entrega de itens',
+    cor: 'escuro',
+    unico: true,
+    emBreve: false,
+    icone: '<path d="M19 3h-4.18a3 3 0 0 0-5.64 0H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm-2 14-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/>',
   },
 };
 
@@ -111,7 +128,7 @@ const TIPOS = {
    ------------------------------------------------------------ */
 
 // A lista de serviços deste evento. Ex.:
-// [ { id: '3f2a...', tipo: 'pasta', nome: 'CONTRATOS' },
+// [ { id: '3f2a...', tipo: 'pasta', nome: 'CONTRATOS', link: 'https://...' },
 //   { id: '9b1c...', tipo: 'rooming', nome: 'Hotel Estrela do Mar' } ]
 let servicos = [];
 
@@ -122,6 +139,16 @@ let roomingsDoEvento = {};
 // Totais da malha aérea: { in: 490, out: 446 }
 // (null = o evento não tem malha, ou não deu para contar)
 let totaisDaMalha = null;
+
+// Os tipos que são listas de pessoas, e como contar cada um
+const LISTAS_DE_PESSOAS = {
+  contatos: ['contato', 'contatos'],
+  vendas: ['venda', 'vendas'],
+  credenciamento: ['pessoa', 'pessoas'],
+};
+
+// Quantas há em cada lista: { contatos: 30, vendas: 12 }
+const totaisDasListas = {};
 
 // O mesmo para as estruturas: { idDoServico: { fase, blocos, ... } }
 let estruturasDoEvento = {};
@@ -159,6 +186,8 @@ function mostrarServicos() {
   });
 
   avisoVazio.hidden = servicos.length > 0;
+  // O resumo financeiro soma as estruturas: sem nenhuma, não há o que mostrar
+  document.querySelector('#botao-financeiro').hidden = !servicos.some((s) => s.tipo === 'estrutura');
   atualizarOpcoes();   // desativa no menu os serviços únicos já criados
 }
 
@@ -177,11 +206,19 @@ function criarCartao(servico) {
   const item = document.createElement('li');
   item.className = `cartao cartao--${tipo.cor}`;
 
-  // O cartão inteiro é um BOTÃO (clicável e acessível pelo teclado)
-  const botao = document.createElement('button');
-  botao.type = 'button';
+  // O cartão inteiro é um BOTÃO (clicável e acessível pelo teclado).
+  // A pasta com link é um <a>: leva para outro site, em outra aba
+  const link = servico.tipo === 'pasta' && arrumarLink(servico.link);
+  const botao = document.createElement(link ? 'a' : 'button');
   botao.className = 'cartao__botao';
-  botao.addEventListener('click', () => abrirServico(servico));
+  if (link) {
+    botao.href = link;
+    botao.target = '_blank';
+    botao.rel = 'noopener noreferrer';     // o outro site não recebe nada desta página
+  } else {
+    botao.type = 'button';
+    botao.addEventListener('click', () => abrirServico(servico));
+  }
 
   // Ícone: o SVG vem do NOSSO catálogo (seguro usar innerHTML)
   const icone = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -210,6 +247,16 @@ function criarCartao(servico) {
   excluir.addEventListener('click', () => excluirServico(servico));
 
   item.append(botao, excluir);
+
+  if (servico.tipo === 'pasta') {
+    const editar = document.createElement('button');
+    editar.type = 'button';
+    editar.className = 'cartao__excluir cartao__editar';
+    editar.setAttribute('aria-label', `Editar nome e link de ${servico.nome}`);
+    editar.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
+    editar.addEventListener('click', () => abrirJanelaNome('pasta', servico));
+    excluir.before(editar);
+  }
   return item;
 }
 
@@ -220,6 +267,10 @@ function criarCartao(servico) {
   comparar dois orçamentos sem abrir nenhum.
 */
 function descricaoDoCartao(servico, tipo) {
+  if (servico.tipo === 'pasta') {
+    const link = arrumarLink(servico.link);
+    return link ? `Abre ${lugarDoLink(link)}` : tipo.descricao;
+  }
   if (servico.tipo === 'malha' && totaisDaMalha) {
     const { in: chegadas, out: saidas } = totaisDaMalha;
     if (chegadas + saidas === 0) return 'Clique para montar a malha';
@@ -231,6 +282,12 @@ function descricaoDoCartao(servico, tipo) {
     // buscarFase e calcularGeral ficam no estrutura-calculos.js
     const { total } = calcularGeral(estrutura, 'cliente');
     return `${buscarFase(estrutura.fase).rotulo} · ${formatarMoeda(total)}`;
+  }
+  if (servico.tipo in totaisDasListas) {
+    const total = totaisDasListas[servico.tipo];
+    if (total === 0) return tipo.descricao;
+    const [um, varios] = LISTAS_DE_PESSOAS[servico.tipo];
+    return `${total} ${total === 1 ? um : varios}`;
   }
   if (servico.tipo !== 'rooming') return tipo.descricao;
 
@@ -263,6 +320,35 @@ function enderecoDaMalha(servico) {
   return `malha.html?evento=${encodeURIComponent(idEvento)}&malha=${servico.id}`;
 }
 
+// Contatos, vendas e credenciamento: a página tem o nome do tipo
+function enderecoDaLista(servico) {
+  return `${servico.tipo}.html?evento=${encodeURIComponent(idEvento)}&${servico.tipo}=${servico.id}`;
+}
+
+/*
+  Confere o link colado e devolve o endereço completo, ou '' se
+  não servir. Só aceita https: um "javascript:..." rodaria código
+  na página de quem clicasse.
+*/
+function arrumarLink(texto) {
+  const colado = (texto || '').trim();
+  if (!colado || /\s/.test(colado)) return '';
+  try {
+    // Sem o "https://" na frente? Completa
+    const endereco = new URL(/^[a-z][a-z0-9+.-]*:/i.test(colado) ? colado : `https://${colado}`);
+    return endereco.protocol === 'https:' && endereco.hostname.includes('.') ? endereco.href : '';
+  } catch {
+    return '';                               // não é um endereço
+  }
+}
+
+function lugarDoLink(link) {
+  const { hostname } = new URL(link);
+  if (hostname.endsWith('.sharepoint.com')) return 'no SharePoint';
+  if (hostname === 'drive.google.com' || hostname === 'docs.google.com') return 'no Google Drive';
+  return `em ${hostname.replace(/^www\./, '')}`;
+}
+
 // O que acontece ao clicar num cartão
 function abrirServico(servico) {
   const tipo = TIPOS[servico.tipo];
@@ -275,8 +361,10 @@ function abrirServico(servico) {
     window.location.href = enderecoDaEstrutura(servico);
   } else if (servico.tipo === 'malha') {
     window.location.href = enderecoDaMalha(servico);
+  } else if (servico.tipo in LISTAS_DE_PESSOAS) {
+    window.location.href = enderecoDaLista(servico);
   } else {
-    alert(`Em breve: aqui vamos abrir a pasta "${servico.nome}" e ver os arquivos.`);
+    abrirJanelaNome('pasta', servico);     // pasta ainda sem link: pede o link
   }
 }
 
@@ -291,12 +379,26 @@ async function excluirServico(servico) {
     }
   }
 
+  if (servico.tipo === 'pasta') {
+    aviso += '\n\nSó o atalho sai daqui. Os arquivos continuam no SharePoint ou no Google Drive.';
+  }
+
   if (servico.tipo === 'estrutura') {
     aviso += '\n\nTodos os serviços e valores cadastrados nela também serão apagados.';
   }
 
   if (servico.tipo === 'malha') {
     aviso += '\n\nTodas as chegadas e saídas cadastradas nela também serão apagadas.';
+  }
+
+  if (servico.tipo === 'contatos') {
+    aviso += '\n\nTodos os contatos dele também serão apagados. As vendas continuam na Lista de vendas.';
+  }
+  if (servico.tipo === 'vendas') {
+    aviso += '\n\nTodas as vendas cadastradas nela também serão apagadas.';
+  }
+  if (servico.tipo === 'credenciamento') {
+    aviso += '\n\nA lista de pessoas, as chegadas, os itens e as entregas também serão apagados.';
   }
 
   // confirm() abre uma janelinha com OK/Cancelar e devolve true/false
@@ -311,6 +413,7 @@ async function excluirServico(servico) {
     servicos = servicos.filter((s) => s.id !== servico.id);
     delete roomingsDoEvento[servico.id];
     if (servico.tipo === 'malha') totaisDaMalha = null;
+    delete totaisDasListas[servico.tipo];
     delete estruturasDoEvento[servico.id];
     mostrarServicos();
     avisar('salvo');
@@ -386,6 +489,7 @@ function montarOpcoes() {
         // hotel" abre sozinha, porque ainda não há hotel)
         if (chave === 'rooming') window.location.href = enderecoDaRooming(novo);
         if (chave === 'malha') window.location.href = enderecoDaMalha(novo);
+        if (chave in LISTAS_DE_PESSOAS) window.location.href = enderecoDaLista(novo);
       } catch {
         // o aviso de erro já apareceu (tratarErro, no sessao.js)
       } finally {
@@ -415,7 +519,8 @@ function atualizarOpcoes() {
 /* ------------------------------------------------------------
    7. JANELA QUE PEDE O NOME
    A mesma janela serve para pasta e para estrutura: só os
-   textos mudam, e eles ficam neste catálogo.
+   textos mudam, e eles ficam neste catálogo. A pasta pede também
+   o link, e a janela dela serve para criar e para editar.
      preparar → ajusta o nome digitado antes de salvar
    ------------------------------------------------------------ */
 const JANELAS_DE_NOME = {
@@ -445,7 +550,9 @@ const janelaNome = document.querySelector('#janela-nome');
 const formNome = document.querySelector('#form-nome');
 const campoNome = document.querySelector('#nome-servico');
 const erroNome = document.querySelector('#erro-nome');
+const campoLink = document.querySelector('#link-pasta');
 let tipoDaJanela = 'pasta';      // qual dos dois a janela está criando
+let pastaEmEdicao = null;        // null = criando
 
 // Preenche as sugestões (<option>) do <datalist>
 PASTAS_SUGERIDAS.forEach((nome) => {
@@ -454,19 +561,24 @@ PASTAS_SUGERIDAS.forEach((nome) => {
   document.querySelector('#sugestoes-pastas').appendChild(opcao);
 });
 
-function abrirJanelaNome(tipo) {
+function abrirJanelaNome(tipo, pasta = null) {
   const textos = JANELAS_DE_NOME[tipo];
   tipoDaJanela = tipo;
-  document.querySelector('#janela-nome-titulo').textContent = textos.titulo;
+  pastaEmEdicao = pasta;
+  document.querySelector('#janela-nome-titulo').textContent = pasta ? 'Editar pasta' : textos.titulo;
   document.querySelector('#rotulo-nome').textContent = textos.rotulo;
-  document.querySelector('#criar-nome').textContent = textos.botao;
+  document.querySelector('#criar-nome').textContent = pasta ? 'Salvar' : textos.botao;
+  document.querySelector('#parte-link').hidden = tipo !== 'pasta';
+  campoLink.required = tipo === 'pasta';
   campoNome.placeholder = textos.exemplo;
   // O campo mostra tudo em maiúsculas; esta classe desliga isso
   campoNome.classList.toggle('janela__campo--normal', tipo !== 'pasta');
   campoNome.setAttribute('list', textos.sugestoes);
-  campoNome.value = '';
+  campoNome.value = pasta ? pasta.nome : '';
+  campoLink.value = pasta ? pasta.link || '' : '';
   erroNome.textContent = '';
   janelaNome.showModal();        // abre a <dialog> como janela "modal"
+  if (pasta) campoLink.focus();  // o nome já existe: o que falta é o link
 }
 
 document.querySelector('#cancelar-nome').addEventListener('click', () => janelaNome.close());
@@ -487,20 +599,118 @@ formNome.addEventListener('submit', async (e) => {
     erroNome.textContent = textos.vazio;
     return;
   }
-  if (nomeJaUsado(servicos, tipo, nome)) {
+  const editada = pastaEmEdicao;
+  if (nomeJaUsado(servicos, tipo, nome, editada?.id)) {
     erroNome.textContent = textos.repetido(nome);
+    return;
+  }
+  const link = tipo === 'pasta' ? arrumarLink(campoLink.value) : '';
+  if (tipo === 'pasta' && !link) {
+    erroNome.textContent = 'Este link não funciona. Abra a pasta no SharePoint ou no Google Drive, copie o link e cole aqui.';
     return;
   }
 
   if (e.submitter) e.submitter.disabled = true;    // evita clique duplo
   try {
+    if (tipo === 'pasta') {
+      avisar('salvando');
+      if (editada) {
+        await salvarPasta(editada.id, nome, link);
+        Object.assign(editada, { nome, link });
+      } else {
+        servicos.push(await inserirPasta(idEvento, nome, link));
+      }
+      mostrarServicos();
+      avisar('salvo');
+      janelaNome.close();
+      return;
+    }
     const novo = await adicionarServico(tipo, nome);
     janelaNome.close();
-    if (tipo === 'estrutura') window.location.href = enderecoDaEstrutura(novo);
+    window.location.href = enderecoDaEstrutura(novo);
   } catch (falha) {
     erroNome.textContent = falha.message;
   } finally {
     if (e.submitter) e.submitter.disabled = false;
+  }
+});
+
+
+/* ------------------------------------------------------------
+   8. RESUMO FINANCEIRO
+   Soma os serviços das estruturas do evento. As contas e a
+   tabela ficam no resumo-financeiro.js.
+   ------------------------------------------------------------ */
+const janelaFinanceiro = document.querySelector('#janela-financeiro');
+const escolhaEstruturas = document.querySelector('#financeiro-estruturas');
+
+// Os cartões de estrutura que já têm dados salvos
+function estruturasComDados() {
+  return servicos.filter((s) => s.tipo === 'estrutura' && estruturasDoEvento[s.id]);
+}
+
+/*
+  Com várias estruturas, quais já vêm marcadas? As de contrato
+  assinado (Estrutura ou Fechamento). Se todas ainda são propostas,
+  só a primeira: podem ser orçamentos do mesmo evento em lugares
+  diferentes, e somar todas daria um valor que não existe.
+*/
+function montarEscolhaDeEstruturas() {
+  const lista = estruturasComDados();
+  const assinadas = lista.filter((s) => estruturasDoEvento[s.id].fase !== 'proposta');
+  const marcadas = assinadas.length > 0 ? assinadas : lista.slice(0, 1);
+
+  escolhaEstruturas.replaceChildren(...lista.map((servico) => {
+    const opcao = criar('label', 'bolinhas__opcao');
+    const caixa = criar('input');
+    caixa.type = 'checkbox';
+    caixa.value = servico.id;
+    caixa.checked = marcadas.includes(servico);
+    opcao.append(caixa, `${servico.nome} (${buscarFase(estruturasDoEvento[servico.id].fase).rotulo})`);
+    return opcao;
+  }));
+  document.querySelector('#financeiro-escolha').hidden = lista.length < 2;
+}
+
+function mostrarFinanceiro() {
+  const conteudo = document.querySelector('#financeiro-conteudo');
+  const ids = [...escolhaEstruturas.querySelectorAll('input:checked')].map((caixa) => caixa.value);
+  const escolhidas = estruturasComDados().filter((s) => ids.includes(s.id));
+  const grupos = escolhidas
+    .map((s) => ({ titulo: s.nome, linhas: linhasDaEstrutura(estruturasDoEvento[s.id], roomingsDoEvento) }))
+    .filter((g) => g.linhas.length > 0);
+
+  if (grupos.length === 0) {
+    conteudo.replaceChildren(criar('p', 'aviso-vazio', estruturasComDados().length > 1 && ids.length === 0
+      ? 'Marque pelo menos uma estrutura.'
+      : 'Ainda não há serviços cadastrados nesta estrutura.'));
+    return;
+  }
+  const contar = (lado) => escolhidas.reduce(
+    (soma, s) => soma + calcularGeral(estruturasDoEvento[s.id], lado).incompletas, 0);
+  const aviso = criarAvisoFinanceiro(contar('fornecedor'), contar('cliente'), 'linhas');
+  conteudo.replaceChildren(criarResumoFinanceiro(grupos), ...(aviso ? [aviso] : []));
+}
+
+escolhaEstruturas.addEventListener('change', mostrarFinanceiro);
+
+document.querySelector('#botao-financeiro').addEventListener('click', async (e) => {
+  const botao = e.currentTarget;
+  botao.disabled = true;
+  try {
+    // Busca de novo: alguém pode ter mudado um valor com esta página aberta
+    const idsDe = (tipo) => servicos.filter((s) => s.tipo === tipo).map((s) => s.id);
+    [roomingsDoEvento, estruturasDoEvento] = await Promise.all([
+      carregarRoomings(idsDe('rooming')), carregarEstruturas(idsDe('estrutura')),
+    ]);
+    mostrarServicos();
+    montarEscolhaDeEstruturas();
+    mostrarFinanceiro();
+    janelaFinanceiro.showModal();
+  } catch {
+    // o aviso de erro já apareceu (tratarErro, no sessao.js)
+  } finally {
+    botao.disabled = false;
   }
 });
 
@@ -524,6 +734,10 @@ async function iniciar() {
   mostrarDadosDoEvento();
   montarOpcoes();
   servicos = await carregarServicosDoEvento(idEvento);
+  if (servicos.some((s) => s.tipo === 'pasta')) {
+    const links = await carregarLinksDasPastas(idEvento);
+    servicos.forEach((s) => { if (s.tipo === 'pasta') s.link = links[s.id] || ''; });
+  }
   const idsRooming = servicos.filter((s) => s.tipo === 'rooming').map((s) => s.id);
   const idsEstrutura = servicos.filter((s) => s.tipo === 'estrutura').map((s) => s.id);
   // Promise.all = faz os dois pedidos ao mesmo tempo e espera ambos
@@ -540,6 +754,13 @@ async function iniciar() {
       console.error(falha);
     }
   }
+  await Promise.all(servicos.filter((s) => s.tipo in LISTAS_DE_PESSOAS).map(async (s) => {
+    try {
+      totaisDasListas[s.tipo] = await contarPessoas(s.tipo, s.id);
+    } catch (falha) {
+      console.error(falha);
+    }
+  }));
   mostrarServicos();
 }
 

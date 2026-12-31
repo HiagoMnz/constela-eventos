@@ -26,6 +26,9 @@
                   → resumo do que será importado
                   → botão Importar (adiciona na rooming)
 
+   Ler a tabela, as datas e os CPFs fica no planilha-comum.js,
+   porque o Credenciamento também importa planilhas.
+
    Este arquivo usa funções e variáveis do rooming.js
    (rooming, OCUPACOES, salvar...), carregado antes dele.
    ============================================================ */
@@ -72,67 +75,7 @@ const APELIDOS_TIPO = {
 
 
 /* ------------------------------------------------------------
-   2. TEXTO → TABELA (linhas e colunas)
-   ------------------------------------------------------------ */
-
-/*
-  Descobre o separador das colunas:
-    - colou do Excel → TAB (\t)
-    - CSV brasileiro → ponto e vírgula (;)
-    - CSV americano  → vírgula (,)
-*/
-function descobrirSeparador(texto) {
-  const primeiraLinha = texto.split('\n')[0];
-  if (primeiraLinha.includes('\t')) return '\t';
-  const pontoVirgula = primeiraLinha.split(';').length;
-  const virgula = primeiraLinha.split(',').length;
-  return pontoVirgula >= virgula ? ';' : ',';
-}
-
-/*
-  Lê o texto caractere por caractere e monta as linhas.
-  Por que não um simples split? Porque um campo pode estar
-  entre aspas e ter o separador dentro dele:
-      "Silva; Maria";123   → 2 colunas, não 3
-  Aspas duplicadas ("") dentro de aspas valem por uma aspa.
-*/
-function lerTabela(texto) {
-  const separador = descobrirSeparador(texto);
-  const linhas = [];
-  let linha = [];
-  let campo = '';
-  let dentroDeAspas = false;
-
-  for (let i = 0; i < texto.length; i++) {
-    const c = texto[i];
-
-    if (dentroDeAspas) {
-      if (c === '"' && texto[i + 1] === '"') { campo += '"'; i++; }   // "" → "
-      else if (c === '"') dentroDeAspas = false;
-      else campo += c;
-    } else if (c === '"' && campo === '') {
-      dentroDeAspas = true;
-    } else if (c === separador) {
-      linha.push(campo); campo = '';
-    } else if (c === '\n') {
-      linha.push(campo); linhas.push(linha);
-      linha = []; campo = '';
-    } else if (c !== '\r') {        // \r = "fim de linha" do Windows: ignoramos
-      campo += c;
-    }
-  }
-  linha.push(campo);
-  linhas.push(linha);
-
-  // Remove linhas totalmente vazias e espaços nas pontas
-  return linhas
-    .map((l) => l.map((v) => v.trim()))
-    .filter((l) => l.some((v) => v !== ''));
-}
-
-
-/* ------------------------------------------------------------
-   3. CONVERSÕES (texto da planilha → dado do sistema)
+   2. CONVERSÕES (texto da planilha → dado do sistema)
    ------------------------------------------------------------ */
 
 // "duplo", "DBL", "2"... → 'duplo'. Desconhecido → null
@@ -143,33 +86,6 @@ function converterTipo(texto) {
     if (apelidos.includes(t)) return chave;
   }
   return 'invalido';
-}
-
-/*
-  Datas: aceita 23/02/2027, 23/02/27 e 2027-02-23.
-  Devolve sempre no formato do sistema (2027-02-23),
-  '' se vazia, ou null se não for uma data válida.
-*/
-function converterData(texto) {
-  const t = String(texto).trim();
-  if (!t) return '';
-
-  let ano, mes, dia;
-  let partes = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);   // dd/mm/aaaa
-  if (partes) {
-    [, dia, mes, ano] = partes;
-    if (ano.length === 2) ano = '20' + ano;
-  } else {
-    partes = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);              // aaaa-mm-dd
-    if (!partes) return null;
-    [, ano, mes, dia] = partes;
-  }
-
-  const resultado = `${ano}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
-  // Confere se a data existe (31/02 não existe!)
-  const data = paraData(resultado);
-  if (isNaN(data) || data.getDate() !== Number(dia) || data.getMonth() + 1 !== Number(mes)) return null;
-  return resultado;
 }
 
 /*
@@ -197,47 +113,13 @@ function converterCamas(texto) {
   return achado || null;
 }
 
-/*
-  O CPF tem os 2 últimos números calculados a partir dos 9
-  primeiros (os "dígitos verificadores"). Refazemos a conta:
-  cada número × um peso (10, 9, 8...), soma tudo, e o resto
-  da divisão por 11 diz qual deveria ser o dígito.
-*/
-function digitosDoCpfConferem(numeros) {
-  return [9, 10].every((tamanho) => {
-    let soma = 0;
-    for (let i = 0; i < tamanho; i++) soma += Number(numeros[i]) * (tamanho + 1 - i);
-    return (soma * 10) % 11 % 10 === Number(numeros[tamanho]);
-  });
-}
-
-/*
-  CPF: aceita 111.444.777-35 e 11144477735. Devolve com a
-  máscara, '' se vazio, ou null se não for um CPF.
-
-  Zeros à esquerda: numa célula de NÚMERO, o Excel transforma
-  012.345.678-90 em 1234567890. Colocamos os zeros de volta,
-  mas só se os dígitos verificadores conferirem: assim um CPF
-  digitado pela metade não vira outro CPF.
-*/
-function converterCpf(texto) {
-  const t = String(texto).trim();
-  if (!t) return '';
-  if (/[^\d.\-\s]/.test(t)) return null;      // letras, "1,23E+10", "#####"...
-  const numeros = t.replace(/\D/g, '');
-  if (numeros.length === 11) return formatarCpf(numeros);
-  if (numeros.length < 8 || numeros.length > 11) return null;
-  const completo = numeros.padStart(11, '0');
-  return digitosDoCpfConferem(completo) ? formatarCpf(completo) : null;
-}
-
 function buscarCategoriaPorNome(nome) {
   return rooming.categorias.find((c) => normalizarTexto(c.nome) === normalizarTexto(nome));
 }
 
 
 /* ------------------------------------------------------------
-   4. TABELA → QUARTOS (uma linha = um quarto)
+   3. TABELA → QUARTOS (uma linha = um quarto)
    ------------------------------------------------------------ */
 
 /*
@@ -406,7 +288,7 @@ function interpretarLinhas(tabelaColada) {
 
 
 /* ------------------------------------------------------------
-   5. A JANELA "IMPORTAR QUARTOS"
+   4. A JANELA "IMPORTAR QUARTOS"
    ------------------------------------------------------------ */
 const janelaImportar = document.querySelector('#janela-importar');
 const formImportar = document.querySelector('#form-importar');
@@ -470,23 +352,12 @@ function mostrarResultadoImportacao({ quartos, problemas }) {
 // Analisa enquanto cola/digita
 textoImportar.addEventListener('input', analisarTextoImportado);
 
-/*
-  ARQUIVO CSV
-  O Excel salva "CSV UTF-8" ou "CSV" (que usa outra tabela
-  de letras, a windows-1252). Se lendo como UTF-8 aparecer
-  o caractere "�" (letra estragada), lemos de novo no outro
-  formato. TextDecoder é quem transforma bytes em texto.
-  "async/await" = "espere o arquivo ser lido antes de seguir".
-*/
+// Escolheu um arquivo CSV: o texto dele vai para a caixa
 arquivoImportar.addEventListener('change', async () => {
   const arquivo = arquivoImportar.files[0];
   if (!arquivo) return;
 
-  const bytes = await arquivo.arrayBuffer();
-  let texto = new TextDecoder('utf-8').decode(bytes);
-  if (texto.includes('\uFFFD')) texto = new TextDecoder('windows-1252').decode(bytes);
-  texto = texto.replace(/^\uFEFF/, '');   // tira a "marca" invisível do início
-
+  const texto = await lerArquivoCsv(arquivo);
   nomeArquivo.textContent = arquivo.name;
   textoImportar.value = texto;
   analisarTextoImportado();

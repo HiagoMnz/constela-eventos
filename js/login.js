@@ -24,10 +24,9 @@ function mostrarMensagem(texto, tipo = 'info') {
   mensagem.hidden = !texto;
 }
 
-// Na demonstração, o e-mail já vem preenchido e qualquer senha serve
+// Sem config.js preenchido, nada funciona: avisamos
 if (!CONFIGURADO) {
-  document.querySelector('#entrar-email').value = DEMO_EMAIL;
-  mostrarMensagem('Demonstração: digite qualquer senha para entrar. Não use uma senha sua.');
+  mostrarMensagem('O banco ainda não foi configurado: preencha o arquivo js/config.js.', 'erro');
 }
 
 
@@ -69,6 +68,8 @@ const MENSAGENS_SITUACAO = {
   pendente: 'Seu cadastro está aguardando a aprovação de um administrador.',
   bloqueado: 'Seu acesso está bloqueado. Fale com um administrador.',
   erro: 'Não foi possível conferir o seu acesso. Verifique a internet e tente de novo.',
+  'sem-agencia': 'Sua conta ainda não está ligada a uma agência. Peça ao administrador para cadastrar o seu e-mail na página Usuários.',
+  suspensa: 'O acesso da sua agência está suspenso. Fale com o responsável por ela.',
   'sem-perfil': 'Não encontramos o seu perfil. Fale com um administrador.',
 };
 if (MENSAGENS_SITUACAO[parametrosLogin.get('situacao')]) {
@@ -86,11 +87,14 @@ if (MENSAGENS_SITUACAO[parametrosLogin.get('situacao')]) {
 function paginaDeDestino() {
   const voltar = parametrosLogin.get('voltar') || '';
   const seguro = /^[a-z-]+(\.html)?(\?[^:/]*)?$/i.test(voltar);
-  return seguro ? voltar : 'index.html';
+  // "index" era o endereço antigo do painel: links salvos ainda funcionam
+  const antigo = /^index(\.html)?(\?|$)/i.test(voltar);
+  return seguro && !antigo ? voltar : 'painel.html';
 }
 
 // Já está logado e ativo? Vai direto para o sistema
 async function conferirSessaoAberta() {
+  if (!CONFIGURADO) return;
   const { data } = await banco.auth.getSession();
   if (!data.session) return;
   const situacao = await situacaoDoPerfil(data.session.user.id);
@@ -98,9 +102,11 @@ async function conferirSessaoAberta() {
 }
 
 async function situacaoDoPerfil(idUsuario) {
-  const { data, error } = await banco.from('perfis').select('status').eq('id', idUsuario).maybeSingle();
+  const { data, error } = await banco.from('perfis').select('*').eq('id', idUsuario).maybeSingle();
   if (error) return 'erro';          // ex.: a internet caiu
-  return data ? data.status : 'sem-perfil';
+  if (!data) return 'sem-perfil';
+  if ('agencia_id' in data && !data.agencia_id) return 'sem-agencia';
+  return data.status;
 }
 
 // Mensagens do Supabase (em inglês) → português
@@ -136,6 +142,7 @@ formularios.entrar.addEventListener('submit', async (e) => {
   const senha = document.querySelector('#entrar-senha').value;
   erro.textContent = '';
 
+  if (!CONFIGURADO) return;
   if (!email || !senha) { erro.textContent = 'Preencha e-mail e senha.'; return; }
 
   ocupado(formularios.entrar, true, 'Entrando...');
@@ -173,6 +180,7 @@ formularios.cadastro.addEventListener('submit', async (e) => {
   const senha2 = document.querySelector('#cadastro-senha2').value;
   erro.textContent = '';
 
+  if (!CONFIGURADO) return;
   if (!nome || !email || !senha) { erro.textContent = 'Preencha todos os campos.'; return; }
   if (senha.length < 8) { erro.textContent = 'A senha precisa ter pelo menos 8 caracteres.'; return; }
   if (senha !== senha2) { erro.textContent = 'As senhas não são iguais.'; return; }
@@ -194,19 +202,21 @@ formularios.cadastro.addEventListener('submit', async (e) => {
   */
   if (!data.session) {
     mostrarFormulario('entrar');
-    mostrarMensagem('Conta criada! Confirme o seu e-mail pelo link que enviamos. Depois, aguarde a aprovação de um administrador.', 'sucesso');
+    mostrarMensagem('Conta criada! Confirme o seu e-mail pelo link que enviamos. Se o seu e-mail já foi cadastrado pela agência, é só entrar.', 'sucesso');
     return;
   }
 
   // Sessão aberta: o 1º usuário do sistema já nasce admin ativo
   const situacao = await situacaoDoPerfil(data.user.id);
   if (situacao === 'ativo') {
-    window.location.href = 'index.html';
+    window.location.href = 'painel.html';
     return;
   }
   await banco.auth.signOut();
   mostrarFormulario('entrar');
-  mostrarMensagem('Conta criada! Agora é só aguardar a aprovação de um administrador.', 'sucesso');
+  mostrarMensagem(situacao === 'sem-agencia'
+    ? `Conta criada! ${MENSAGENS_SITUACAO['sem-agencia']}`
+    : 'Conta criada! Agora é só aguardar a aprovação de um administrador.', 'sucesso');
 });
 
 
@@ -220,6 +230,7 @@ formularios.esqueci.addEventListener('submit', async (e) => {
   const erro = document.querySelector('#erro-esqueci');
   const email = document.querySelector('#esqueci-email').value.trim();
   erro.textContent = '';
+  if (!CONFIGURADO) return;
   if (!email) { erro.textContent = 'Digite seu e-mail.'; return; }
 
   // Endereço da página nova-senha.html, no mesmo site

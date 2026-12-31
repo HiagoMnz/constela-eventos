@@ -1,0 +1,343 @@
+/* ============================================================
+   CONSTELA EVENTOS — Estilos da página de apresentação
+   ------------------------------------------------------------
+   1. Cores e base      4. Caminho e quartos
+   2. Botões            5. Voos, valores, planilha
+   3. Topo e abertura   6. Final   7. Celular   8. Animações
+   ============================================================ */
+
+/* --- 1. CORES E BASE --- */
+:root {
+  /* As mesmas cores do style.css */
+  --noite:   #1B1F3B;
+  --estrela: #E0A43A;
+  --estrela-escura: #8C6216;  /* dourado para TEXTO em fundo claro */
+  --linho:   #F4F1EA;
+  --branco:  #FFFFFF;
+  --cinza:   #5B5E73;
+  --linha:   #DDD8CC;
+  --rua:     #0D1024;  /* só da ilustração: a rua à noite */
+  --respiro: clamp(32px, 3.6vw, 48px);  /* espaço em cima e embaixo de cada parte */
+  --fonte-marca: "Fraunces", Georgia, "Times New Roman", serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--linho);
+  color: var(--noite);
+  font: 400 1.0625rem/1.55 "Inter", system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  overflow-x: clip;
+}
+
+img { display: block; max-width: 100%; }
+ul, ol { list-style: none; }
+a { color: inherit; }
+
+:focus-visible { outline: 3px solid var(--estrela-escura); outline-offset: 3px; }
+
+h1, h2 { font-family: var(--fonte-marca); font-weight: 600; line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance; }
+h1 { font-size: clamp(2.25rem, 4.6vw, 3.75rem); }
+h2 { font-size: clamp(1.75rem, 3.2vw, 2.6rem); }
+h3 { font-size: 1.0625rem; font-weight: 700; }
+
+/* Conteúdo centralizado, com no máximo 1200px + respiro lateral */
+.faixa { padding-inline: max(20px, calc((100% - 1200px) / 2)); }
+
+/* --- 2. BOTÕES --- */
+.acao {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--estrela);
+  color: var(--noite);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s;
+}
+.acao:hover { background: #EDB656; }
+.acao--escura { min-height: 44px; background: var(--noite); color: var(--linho); }
+.acao--escura:hover { background: #2C325C; }
+.ligacao { font-weight: 600; text-underline-offset: 5px; padding-block: 10px; }
+
+/* --- 3. TOPO E ABERTURA --- */
+.topo { display: flex; align-items: center; gap: 32px; padding-block: 16px; }
+.topo .marca { margin-right: auto; }
+
+/* Marca: o mesmo desenho do style.css (ícone + nome em texto) */
+.marca { --tamanho: 1; display: inline-flex; align-items: center; gap: calc(10px * var(--tamanho)); text-decoration: none; }
+.marca__icone { width: calc(46px * var(--tamanho)); height: calc(46px * var(--tamanho)); flex-shrink: 0; }
+.marca__textos { display: flex; flex-direction: column; line-height: 1; }
+.marca__nome { font: 600 calc(1.6rem * var(--tamanho))/1 var(--fonte-marca); letter-spacing: -0.01em; }
+.marca__sub { margin-top: calc(4px * var(--tamanho)); padding-left: 0.1em; font-size: calc(0.6rem * var(--tamanho)); font-weight: 500; letter-spacing: 0.45em; text-transform: uppercase; }
+.marca--negativa { --tamanho: 1.7; color: var(--linho); }
+.topo__menu { display: flex; gap: 28px; }
+.topo__menu a { padding-block: 10px; text-decoration: none; font-weight: 500; }
+.topo__menu a:hover { color: var(--estrela-escura); }
+
+.abertura {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 24px 64px;
+  align-items: end;
+  padding-block: 24px 32px;
+}
+.abertura__lado { font-size: 1.125rem; }
+.abertura__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 20px; }
+
+/* --- 4. CAMINHO DO PARTICIPANTE E QUARTOS --- */
+/* Metade Noite, metade Linho: os cartões ficam sobre a divisa */
+.caminho { background: linear-gradient(var(--noite) calc(100% - 44px), var(--linho) 0); }
+.caminho ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 12px; }
+.caminho { overflow-x: clip; }
+.caminho__cena { position: relative; }
+/* Avião e van são imagens do mesmo tamanho da cena, por cima dela */
+.caminho__aviao, .caminho__van { position: absolute; inset: 0; }
+/* A rua continua até as bordas da tela: um pedaço de rua antes da
+   primeira cena e outro depois da última, com a mesma faixa amarela */
+.caminho__cena::before,
+.caminho__cena::after {
+  content: "";
+  position: absolute;
+  top: 82.14%;
+  bottom: 0;
+  right: 100%;
+  width: 500%;
+  background: linear-gradient(90deg, transparent 23.8%, var(--estrela) 0 76.2%, transparent 0) 0 52% / 2% 8% repeat-x var(--rua);
+}
+.caminho__cena::after { right: auto; left: 100%; }
+/* Lado a lado, só as pontas precisam da rua extra */
+@media (min-width: 641px) {
+  .caminho li:not(:first-child) .caminho__cena::before,
+  .caminho li:not(:last-child) .caminho__cena::after { display: none; }
+}
+.caminho img { width: 100%; height: auto; }
+.caminho__cartao {
+  position: relative;
+  height: 84px;
+  margin: -14px 14px 0;
+  padding: 16px 20px;
+  border-radius: 8px;
+  background: var(--branco);
+  box-shadow: 0 14px 34px rgba(14, 26, 58, 0.18);
+}
+.caminho h2 { font-size: 1.35rem; }
+.caminho__cartao p { margin-top: 2px; color: var(--cinza); font-size: 1rem; }
+
+.hospedagem { padding-top: var(--respiro); }
+/* Título à esquerda e texto à direita, para ocupar menos altura */
+.hospedagem .bloco__texto { display: grid; grid-template-columns: 1fr 1.3fr; gap: 0 80px; align-items: center; }
+.hospedagem .bloco__texto p { margin-top: 0; max-width: none; }
+.tela {
+  margin-top: 20px;
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--branco);
+  box-shadow: 0 8px 24px rgba(27, 31, 59, 0.08);
+}
+.tela__topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px 32px; }
+.tela__evento { color: var(--cinza); }
+.tela h3 { font-size: 1.5rem; line-height: 1.15; }
+.tela__numeros { display: flex; gap: 28px; }
+.tela__numeros dt { font-size: 0.875rem; color: var(--cinza); }
+.tela__numeros dd { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+
+.quartos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+.quartos li { padding: 16px; background: #FAF8F3; border-radius: 8px; font-size: 0.9375rem; }
+.quartos h4 { font-size: 1.0625rem; }
+.quartos h4 b {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--estrela);
+  color: var(--noite);
+}
+.quartos p { margin-top: 6px; color: var(--cinza); }
+.quartos .quartos__nomes { color: var(--noite); font-weight: 500; }
+
+.nota { padding-block: 12px 0; font-size: 0.875rem; color: var(--cinza); }
+
+/* --- 5. VOOS, VALORES, PLANILHA --- */
+.bloco {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 24px 80px;
+  align-items: center;
+  padding-block: var(--respiro);
+}
+.bloco--invertido { grid-template-columns: 1.1fr 1fr; }
+.bloco__texto p { margin-top: 12px; max-width: 52ch; }
+
+/* Botões Chegadas | Saídas */
+.malha__troca { display: inline-flex; margin-bottom: 12px; padding: 4px; border-radius: 999px; background: #E6E1D5; }
+.malha__troca[hidden] { display: none; }
+.malha__troca button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.malha__troca [aria-pressed="true"] { background: var(--noite); color: var(--linho); }
+
+.voos { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.voos caption { padding-bottom: 6px; text-align: left; font-weight: 700; }
+.voos th { padding: 8px 12px 8px 0; text-align: left; font-size: 0.875rem; font-weight: 500; color: var(--cinza); }
+.voos td { padding: 10px 12px 10px 0; border-top: 1px solid var(--linha); }
+.voos td:first-child { font-size: 1.35rem; font-weight: 700; color: var(--estrela-escura); }
+
+.fundo-noite { background: var(--noite); color: var(--linho); }
+.contas { padding: 20px 28px; border-radius: 10px; background: var(--branco); color: var(--noite); }
+.contas__legenda { display: flex; justify-content: flex-end; gap: 18px; font-size: 0.875rem; color: var(--cinza); }
+.contas__legenda span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 2px; background: #C9C6D2; vertical-align: -1px; }
+/* Nome, barras e valor na mesma linha. --v é a largura da barra */
+.contas__item { display: grid; grid-template-columns: 7em 1fr auto; align-items: center; gap: 0 14px; margin-top: 12px; }
+.contas__item h3 { font-size: 0.9375rem; line-height: 1.25; }
+.contas__item p { font-size: 0.9375rem; font-weight: 700; white-space: nowrap; }
+.contas__barras { display: grid; gap: 3px; }
+.contas__barras i { width: var(--v); height: 9px; border-radius: 2px; background: #C9C6D2; }
+.contas .fechado, .contas .fechado::before { background: var(--estrela); }
+.contas__legenda .fechado { background: none; }
+.contas__total {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 2px solid var(--noite);
+}
+.contas__total strong { font-size: 1.75rem; font-weight: 700; }
+
+.planilha { padding-block: var(--respiro); }
+.planilha ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 48px; margin-top: 22px; }
+.planilha li { padding-top: 12px; border-top: 2px solid var(--noite); }
+.planilha h3 { font-size: 1.15rem; }
+.planilha li p { margin-top: 6px; }
+
+/* Convite final: texto com o botão ao lado */
+.equipe { display: flex; padding-bottom: var(--respiro); flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 64px; }
+.equipe div { flex: 1 1 min(480px, 100%); }
+.equipe p { margin-top: 14px; max-width: 62ch; }
+
+/* --- 6. FINAL --- */
+/* Fio dourado: igual ao do cabeçalho do sistema */
+.final { background: var(--noite); color: var(--linho); border-top: 4px solid var(--estrela); }
+.final__slogan { margin-right: auto; font: italic 500 1.15rem/1.3 var(--fonte-marca); }
+.final__conteudo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px; padding-block: 32px 20px; }
+.final p:last-child { flex-basis: 100%; font-size: 0.875rem; color: #C9C6D2; }
+.final :focus-visible, .fundo-noite :focus-visible { outline-color: var(--branco); }
+
+/* --- ENFEITES SOLTOS ---
+   Estrelas e desenhos pequenos nos cantos vazios. Ficam por cima
+   da página (absolute), então não mudam a altura de nada. */
+.bloco__texto, .malha, .planilha, .equipe { position: relative; }
+.solto { position: absolute; pointer-events: none; }
+.estrela { width: 26px; }
+.estrela--acima { left: 72%; bottom: calc(100% + 24px); }
+.estrela--abaixo { left: 22%; top: calc(100% + 32px); width: 16px; }
+.estrela--ponta { top: calc(var(--respiro) + 6px); right: max(20px, calc((100% - 1200px) / 2)); }
+.estrela--menor { width: 14px; margin: 24px 44px 0 0; }
+/* O hotel fica em pé sobre a tela branca; o grupo, sobre o fio do rodapé */
+.mini-hotel { right: 24px; bottom: -20px; width: 76px; }
+.hospedagem .bloco__texto p { padding-right: 116px; }
+.mini-aviao { top: -14px; right: 0; width: 124px; }
+.mini-grupo { right: calc(max(20px, (100% - 1200px) / 2) + 250px); bottom: 0; width: 116px; }
+
+/* --- 7. TELAS MENORES --- */
+@media (max-width: 860px) {
+  .topo__menu { display: none; }
+  .abertura, .bloco, .bloco--invertido { grid-template-columns: minmax(0, 1fr); }
+  .abertura { padding-block: 16px 24px; }
+  .hospedagem .bloco__texto { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  /* Uma coluna só: sobra menos canto vazio, então menos estrelas */
+  .estrela--abaixo, .estrela--menor { display: none; }
+  .estrela--acima { left: auto; right: 0; bottom: auto; top: 4px; width: 20px; }
+  .mini-hotel { right: 12px; width: 64px; }
+  .hospedagem .bloco__texto p { padding-right: 88px; }
+}
+
+/* Tablet: cartões estreitos quebram mais linhas, então ficam mais altos */
+@media (min-width: 641px) and (max-width: 1080px) {
+  .caminho { background: linear-gradient(var(--noite) calc(100% - 60px), var(--linho) 0); }
+  .caminho__cartao { height: 106px; margin-inline: 8px; padding: 14px 16px; }
+  .mini-grupo { width: 88px; right: 226px; }
+}
+
+@media (max-width: 640px) {
+  .tela { padding: 22px 16px; }
+  .caminho ol { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .caminho { background: var(--noite); padding-bottom: 32px; }
+  .caminho__cartao { height: auto; margin-inline: 0; }
+  .quartos, .planilha ol { grid-template-columns: minmax(0, 1fr); }
+  .voos { font-size: 0.875rem; }
+  .voos td:first-child { font-size: 1.0625rem; }
+  .contas { padding: 20px; }
+  .estrela--ponta { top: auto; margin-top: -34px; width: 20px; }
+  .mini-aviao { width: 104px; top: -6px; }
+  .mini-grupo { right: 20px; width: 104px; }
+}
+
+/* Celulares bem estreitos: não cabe nada ao lado do título */
+@media (max-width: 370px) {
+  .estrela--acima { display: none; }
+  .mini-aviao { width: 72px; top: 4px; }
+}
+/* Larguras em que o desenho encostaria em texto ou botão */
+@media (max-width: 335px) { .mini-aviao, .mini-grupo { display: none; } }
+@media (min-width: 740px) and (max-width: 850px) { .mini-grupo { display: none; } }
+
+/* --- 8. ANIMAÇÕES ---
+   Só mexem em transform e opacity: o navegador não precisa
+   recalcular a página, então não pesam nem no celular.
+   Tudo fica dentro de "no-preference": quem pediu menos
+   movimento no aparelho vê a página parada. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Na abertura, o avião pousa e depois a van chega ao hotel */
+  .caminho__aviao { animation: pousar 2.4s cubic-bezier(0.16, 0.8, 0.3, 1) both; }
+  .caminho__van { animation: chegar 2.6s 0.5s cubic-bezier(0.25, 0.7, 0.3, 1) both; }
+
+  /* O js/apresentacao.js põe .espera no que está fora da tela
+     e tira quando aparece. Aí a animação começa do zero. */
+  .surge { animation: surgir 0.6s ease-out both; }
+  .espera, .espera * , .espera *::after { animation: none !important; }
+  .espera { opacity: 0; }
+
+  .quartos.surge li, .planilha .surge li { animation: surgir 0.5s ease-out both; }
+  .surge li:nth-child(2) { animation-delay: 0.12s; }
+  .surge li:nth-child(3) { animation-delay: 0.24s; }
+
+  .contas__barras i { transform-origin: left; }
+  .contas.surge .contas__barras i { animation: crescer 1s 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+  .voos tbody tr { animation: surgir 0.4s ease-out both; }
+  .voos tr:nth-child(2) { animation-delay: 0.08s; }
+  .voos tr:nth-child(3) { animation-delay: 0.16s; }
+  .voos tr:nth-child(4) { animation-delay: 0.24s; }
+
+  /* Enfeites: a estrela pisca e o avião flutua. As janelas do hotel
+     e as pessoas se mexem dentro do próprio SVG. */
+  .estrela { animation: piscar 2.6s ease-in-out infinite alternate; }
+  .estrela--abaixo, .estrela--menor { animation-duration: 3.4s; animation-delay: -1.5s; }
+  .mini-aviao { animation: flutuar 5s ease-in-out infinite alternate; }
+
+  /* Ao passar o mouse, o cartão sobe um pouco */
+  .caminho__cartao, .quartos li { transition: translate 0.2s, box-shadow 0.2s; }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .caminho__cartao:hover, .quartos li:hover { translate: 0 -4px; }
+  .quartos li:hover { box-shadow: 0 10px 24px rgba(27, 31, 59, 0.12); }
+}
+
+@keyframes pousar { from { transform: translate(-130%, -28%); } }
+@keyframes chegar { from { transform: translateX(-140%); } }
+@keyframes piscar { from { opacity: 1; } to { opacity: 0.25; transform: scale(0.8); } }
+@keyframes flutuar { from { transform: translate(-6px, 3px); } to { transform: translate(0, -4px); } }
+@keyframes surgir { from { opacity: 0; transform: translateY(16px); } }
+@keyframes crescer { from { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .acao { transition: none; }
+}

@@ -13,12 +13,15 @@
        padrão, idade CHD, taxas e categorias com tarifas
     2. Adicionar quartos (um a um ou importando do Excel)
     3. Ver a "Prévia" com os valores e totais
-    4. Exportar em PDF (cliente, fornecedor ou sem valores)
+    4. Exportar em PDF ou Excel (cliente, fornecedor, sem valores ou
+       pagamentos de terceiros, para o financeiro)
 
   Os scripts estão divididos por assunto:
     js/rooming.js          → dados, cálculos, quartos e prévia
+    js/rooming-terceiros.js → partes pagas por outra pessoa
     js/rooming-importar.js → importar vários quartos de uma vez
     js/rooming-pdf.js      → gerar o PDF
+    js/rooming-excel.js    → gerar o Excel
     js/vendor/...          → bibliotecas de terceiros (jsPDF)
   ============================================================
 -->
@@ -46,12 +49,18 @@
   <script src="js/vendor/supabase.js" defer></script>
   <script src="js/config.js" defer></script>
   <script src="js/demo.js" defer></script>
+  <script src="js/simulacao.js" defer></script>
   <script src="js/sessao.js" defer></script>
+  <script src="js/agencia.js" defer></script>
   <script src="js/comum.js" defer></script>
   <script src="js/dados.js" defer></script>
   <script src="js/vendor/jspdf.umd.min.js" defer></script>
   <script src="js/vendor/jspdf.plugin.autotable.min.js" defer></script>
   <script src="js/juntar-rooming.js" defer></script>
+  <script src="js/rooming-calculos.js" defer></script>
+  <script src="js/rooming-terceiros.js" defer></script>
+  <script src="js/resumo-financeiro.js" defer></script>
+  <script src="js/planilha-comum.js" defer></script>
   <script src="js/rooming.js" defer></script>
   <script src="js/rooming-importar.js" defer></script>
   <script src="js/vendor/jszip.min.js" defer></script>
@@ -59,11 +68,13 @@
   <script src="js/rooming-modelo.js" defer></script>
   <script src="js/pdf-comum.js" defer></script>
   <script src="js/rooming-pdf.js" defer></script>
+  <script src="js/excel-comum.js" defer></script>
+  <script src="js/rooming-excel.js" defer></script>
 </head>
 <!-- pagina-protegida: o conteúdo só aparece depois do login (sessao.js) -->
 <body class="pagina-protegida">
 
-  <!-- HEADER: igual ao das outras páginas (comentários no index.html) -->
+  <!-- HEADER: igual ao das outras páginas (comentários no painel.html) -->
   <header class="cabecalho">
     <div class="cabecalho__esquerda">
       <button class="menu-botao" type="button"
@@ -77,12 +88,12 @@
 
       <nav id="menu-navegacao" class="menu" aria-label="Navegação rápida">
         <ul class="menu__lista">
-          <li><a href="index.html" class="menu__link">Página inicial</a></li>
+          <li><a href="painel.html" class="menu__link">Página inicial</a></li>
           <li><a href="pastas.html" class="menu__link">Eventos</a></li>
         </ul>
       </nav>
 
-      <a href="index.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
+      <a href="painel.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
         <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
         <span class="marca__textos" aria-hidden="true">
           <span class="marca__nome">Constela</span>
@@ -106,7 +117,7 @@
       <!-- Trilha: Página inicial › Pastas › 0190E › Rooming List -->
       <nav class="trilha" aria-label="Você está em">
         <ol>
-          <li><a href="index.html">Página inicial</a></li>
+          <li><a href="painel.html">Página inicial</a></li>
           <li><a href="pastas.html">Pastas dos eventos</a></li>
           <li><a href="pastas.html" id="trilha-evento">Evento</a></li>
           <li aria-current="page" id="trilha-rooming">Rooming List</li>
@@ -151,6 +162,10 @@
               <dt>CHD</dt>
               <dd id="rl-chd">—</dd>
             </div>
+            <div>
+              <dt>Comissão</dt>
+              <dd id="rl-comissao">—</dd>
+            </div>
           </dl>
         </div>
 
@@ -166,6 +181,10 @@
               <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>
             </svg>
             Prévia
+          </button>
+          <button type="button" class="botao botao--secundario" id="botao-financeiro">
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z"/></svg>
+            Resumo financeiro
           </button>
           <button type="button" class="botao" id="botao-exportar">
             <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
@@ -280,6 +299,24 @@
         <button type="button" class="botao-texto" id="cfg-add-taxa">+ Adicionar taxa</button>
       </fieldset>
 
+      <!-- Radios com o mesmo "name": só dá para marcar uma bolinha -->
+      <fieldset class="grupo">
+        <legend class="grupo__titulo">Comissão do hotel</legend>
+        <p class="janela__dica">
+          A comissão é calculada sobre as diárias do fornecedor, sem taxas.
+          Ela nunca aparece para o cliente.
+        </p>
+        <div class="bolinhas">
+          <label class="bolinhas__opcao"><input type="radio" name="tarifa" value="net" autocomplete="off"> Net (sem comissão)</label>
+          <label class="bolinhas__opcao"><input type="radio" name="tarifa" value="comissionada" autocomplete="off"> Comissionada</label>
+          <span class="bolinhas__campo" id="cfg-comissao-caixa" hidden>
+            <input type="number" id="cfg-comissao" class="janela__campo janela__campo--normal"
+                   min="0" max="100" step="any" inputmode="decimal" placeholder="Ex.: 10"
+                   aria-label="Porcentagem da comissão"> %
+          </span>
+        </div>
+      </fieldset>
+
       <fieldset class="grupo">
         <legend class="grupo__titulo">Categorias e tarifas</legend>
         <p class="janela__dica">
@@ -293,7 +330,8 @@
       <p class="janela__erro" id="erro-config" aria-live="polite"></p>
 
       <div class="janela__acoes">
-        <button type="submit" value="cancelar" formnovalidate class="botao botao--secundario">Cancelar</button>
+        <!-- type="button": assim a tecla Enter salva, em vez de cancelar -->
+        <button type="button" class="botao botao--secundario" id="cancelar-config">Cancelar</button>
         <button type="submit" value="salvar" class="botao">Salvar</button>
       </div>
     </form>
@@ -349,6 +387,21 @@
         <div class="vagas" id="quarto-hospedes"></div>
       </fieldset>
 
+      <!--
+        PAGAMENTOS DE TERCEIROS: partes do quarto que o cliente
+        final NÃO paga. Cada linha é criada pelo JS
+        (js/rooming-terceiros.js).
+      -->
+      <fieldset class="grupo">
+        <legend class="grupo__titulo">Pagamentos de terceiros</legend>
+        <p class="janela__dica">
+          Use quando o hóspede ou outro cliente paga uma parte deste quarto.
+          Esse valor sai da cobrança do cliente final e vai para a lista do financeiro.
+        </p>
+        <ul class="terceiros" id="quarto-terceiros"></ul>
+        <button type="button" class="botao-texto" id="quarto-add-terceiro">+ Adicionar pagamento de terceiro</button>
+      </fieldset>
+
       <label for="quarto-obs" class="janela__rotulo">
         Observações <span class="janela__opcional">(opcional)</span>
       </label>
@@ -384,6 +437,10 @@
             <input type="radio" name="previa-valores" value="fornecedor">
             <span>Fornecedor</span>
           </label>
+          <label class="alternador__opcao">
+            <input type="radio" name="previa-valores" value="terceiros">
+            <span>Terceiros</span>
+          </label>
         </fieldset>
       </div>
 
@@ -399,11 +456,21 @@
 
 
   <!-- ==========================================================
-       JANELA 4 — EXPORTAR PDF
+       JANELA 4 — EXPORTAR (PDF ou Excel)
        ========================================================== -->
   <dialog class="janela" id="janela-exportar" aria-labelledby="janela-exportar-titulo">
     <form method="dialog" id="form-exportar">
-      <h2 class="janela__titulo" id="janela-exportar-titulo">Exportar PDF</h2>
+      <h2 class="janela__titulo" id="janela-exportar-titulo">Exportar</h2>
+
+      <fieldset class="alternador alternador--formato">
+        <legend class="visualmente-oculto">Formato do arquivo</legend>
+        <label class="alternador__opcao">
+          <input type="radio" name="formato" value="pdf" checked><span>PDF</span>
+        </label>
+        <label class="alternador__opcao">
+          <input type="radio" name="formato" value="excel"><span>Excel</span>
+        </label>
+      </fieldset>
 
       <fieldset class="grupo grupo--sem-borda">
         <legend class="janela__rotulo">Qual versão?</legend>
@@ -423,6 +490,11 @@
             <span class="opcao-cartao__titulo">Sem valores</span>
             <span class="opcao-cartao__texto">Só quartos e hóspedes</span>
           </label>
+          <label class="opcao-cartao">
+            <input type="radio" name="modo-pdf" value="terceiros">
+            <span class="opcao-cartao__titulo">Pagamentos de terceiros</span>
+            <span class="opcao-cartao__texto">Para o financeiro: quem paga, o quê e quanto</span>
+          </label>
         </div>
       </fieldset>
 
@@ -430,7 +502,7 @@
 
       <div class="janela__acoes">
         <button type="submit" value="cancelar" formnovalidate class="botao botao--secundario">Cancelar</button>
-        <button type="submit" value="baixar" class="botao">Baixar PDF</button>
+        <button type="submit" value="baixar" class="botao">Baixar</button>
       </div>
     </form>
   </dialog>
@@ -518,6 +590,18 @@
       <div class="janela__acoes">
         <button type="submit" value="cancelar" formnovalidate class="botao botao--secundario">Cancelar</button>
         <button type="submit" value="importar" class="botao" id="botao-confirmar-importacao" disabled>Importar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== JANELA: RESUMO FINANCEIRO (montada pelo JS) ===== -->
+  <dialog class="janela janela--previa" id="janela-financeiro" aria-labelledby="janela-financeiro-titulo">
+    <form method="dialog">
+      <h2 class="janela__titulo" id="janela-financeiro-titulo">Resumo financeiro</h2>
+      <p class="janela__dica">Só para a equipe: não sai em nenhum PDF ou Excel. Os totais já incluem as taxas.</p>
+      <div id="financeiro-conteudo"></div>
+      <div class="janela__acoes">
+        <button type="submit" value="fechar" class="botao botao--secundario">Fechar</button>
       </div>
     </form>
   </dialog>

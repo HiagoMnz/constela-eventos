@@ -71,6 +71,7 @@ function juntarRoomings(base, minha, dela, ficarComMinha) {
     checkin: 'Check-in padrão',
     checkout: 'Check-out padrão',
     idadeChd: 'Idade CHD',
+    comissao: 'Comissão do hotel',
     taxas: 'Taxas',
   };
 

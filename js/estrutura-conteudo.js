@@ -1,9 +1,10 @@
 /* ============================================================
-   CONSTELA EVENTOS — O que aparece na prévia e no PDF
+   CONSTELA EVENTOS — O que aparece na prévia, no PDF e no Excel
    ------------------------------------------------------------
    Monta os TEXTOS do documento (linhas, grupos e totais). A
    prévia (estrutura-previa.js) transforma em HTML e o PDF
-   (estrutura-pdf.js) desenha na folha. Como a origem é a mesma,
+   (estrutura-pdf.js) desenha na folha. O Excel fica em
+   estrutura-excel.js. Como a origem é a mesma,
    o que se vê na prévia é o que sai no arquivo.
    ============================================================ */
 
@@ -18,29 +19,30 @@ function textoDaSala(item) {
 /*
   O que vai em cada linha, por tipo de bloco:
     titulos  → cabeçalho da tabela
-    celulas  → o texto de cada coluna (antes de Valor e Total)
+    celulas  → o que vai em cada coluna (antes de Valor e Total).
+               Datas ficam como no banco: viram texto depois
     larguras → no PDF, em mm (null = usa o espaço que sobrar)
 */
 const MODELOS_BLOCO = {
   hospedagem: {
     titulos: ['Descrição', 'Qtde', 'Check-in', 'Check-out', 'Diárias'],
-    celulas: (i, bloco) => [i.descricao, i.qtde, formatarData(i.checkin), formatarData(i.checkout), diariasDoItem(bloco, i)],
+    celulas: (i, bloco) => [i.descricao, i.qtde, i.checkin, i.checkout, diariasDoItem(bloco, i)],
     larguras: [null, 12, 21, 21, 15],
   },
   ab: {
     titulos: ['Data', 'Horário / sala', 'Item', 'Qtde'],
-    celulas: (i) => [formatarData(i.data), i.servicoDeSala ? i.sala : formatarHorario(i.horario), i.descricao, i.qtde],
+    celulas: (i) => [i.data, i.servicoDeSala ? i.sala : formatarHorario(i.horario), i.descricao, i.qtde],
     larguras: [21, 36, null, 12],
   },
   // A&B com alguma linha de mais de uma diária (veja usaDiarias)
   abComDiarias: {
     titulos: ['Data', 'Horário / sala', 'Item', 'Qtde', 'Diárias'],
-    celulas: (i) => [formatarData(i.data), i.servicoDeSala ? i.sala : formatarHorario(i.horario), i.descricao, i.qtde, i.diarias],
+    celulas: (i) => [i.data, i.servicoDeSala ? i.sala : formatarHorario(i.horario), i.descricao, i.qtde, i.diarias],
     larguras: [21, 32, null, 12, 15],
   },
   salas: {
     titulos: ['Data', 'Sala, reunião e montagem', 'Pax', 'Qtde', 'Diárias'],
-    celulas: (i) => [formatarData(i.data), textoDaSala(i), i.pax, i.qtde, i.diarias],
+    celulas: (i) => [i.data, textoDaSala(i), i.pax, i.qtde, i.diarias],
     larguras: [21, null, 12, 12, 15],
   },
   // Equipamentos e outros serviços: a data e a sala viram título de grupo
@@ -84,6 +86,13 @@ function agruparItens(bloco) {
   return [...grupos].map(([titulo, doGrupo]) => ({ titulo, itens: doGrupo }));
 }
 
+const TITULOS_DE_DATA = ['Data', 'Check-in', 'Check-out'];
+
+function textoDoConteudo(dado, titulo) {
+  if (TITULOS_DE_DATA.includes(titulo)) return formatarData(dado);
+  return String(dado ?? '—') || '—';
+}
+
 // Todos os textos de um bloco, prontos para mostrar
 function montarConteudoDoBloco(bloco, lado) {
   const comDiarias = TIPOS_SEM_DIARIAS.includes(bloco.tipo) && usaDiarias(bloco.itens);
@@ -101,9 +110,12 @@ function montarConteudoDoBloco(bloco, lado) {
     itens.forEach((item) => {
       const valor = item.valor[lado];
       const total = totalDoItem(bloco, item, lado);
+      const originais = modelo.celulas(item, bloco);
       linhas.push({
+        // valores = números e datas originais, para o Excel
+        valores: [...originais, valor, total],
         celulas: [
-          ...modelo.celulas(item, bloco).map((texto) => String(texto ?? '—') || '—'),
+          ...originais.map((dado, i) => textoDoConteudo(dado, modelo.titulos[i])),
           valor === null ? 'a definir' : formatarMoeda(valor),
           total === null ? 'a definir' : formatarMoeda(total),
         ],
@@ -111,13 +123,13 @@ function montarConteudoDoBloco(bloco, lado) {
     });
   });
 
-  // Parcial, taxas (só as que existem) e total
-  const totais = [{ rotulo: 'Total parcial', valor: contas.parcial }];
-  if (taxas.servico) totais.push({ rotulo: `Taxa de serviço (${formatarPorcentagem(taxas.servico)})`, valor: contas.servico });
-  if (taxas.iss) totais.push({ rotulo: `ISS (${formatarPorcentagem(taxas.iss)})`, valor: contas.iss });
-  totais.push({ rotulo: `TOTAL ${bloco.titulo.toUpperCase()}`, valor: contas.total, destaque: true });
+  // Parcial, taxas (só as que existem) e total. "chave" diz ao Excel qual é a conta
+  const totais = [{ chave: 'parcial', rotulo: 'Total parcial', valor: contas.parcial }];
+  if (taxas.servico) totais.push({ chave: 'servico', rotulo: `Taxa de serviço (${formatarPorcentagem(taxas.servico)})`, valor: contas.servico });
+  if (taxas.iss) totais.push({ chave: 'iss', rotulo: `ISS (${formatarPorcentagem(taxas.iss)})`, valor: contas.iss });
+  totais.push({ chave: 'total', rotulo: `TOTAL ${bloco.titulo.toUpperCase()}`, valor: contas.total, destaque: true });
   if (taxas.comissao) {
-    totais.push({ rotulo: `Comissão da agência (${formatarPorcentagem(taxas.comissao)}), não somada ao total`, valor: contas.comissao });
+    totais.push({ chave: 'comissao', rotulo: `Comissão da agência (${formatarPorcentagem(taxas.comissao)}), não somada ao total`, valor: contas.comissao });
   }
 
   return {

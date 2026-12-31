@@ -8,7 +8,7 @@
    4. Setas para voltar e avançar o mês
 
    Depende do dados.js (lista EVENTOS e funções de apoio),
-   que é carregado ANTES deste arquivo no index.html.
+   que é carregado ANTES deste arquivo no painel.html.
    ============================================================ */
 
 

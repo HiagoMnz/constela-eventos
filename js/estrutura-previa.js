@@ -62,13 +62,28 @@ function criarBlocoPrevia(bloco, lado) {
   rolagem.appendChild(tabela);
   secao.append(rolagem, criarTotaisPrevia(totais));
   if (bloco.observacoes.trim()) secao.appendChild(criar('p', 'previa-bloco__obs', bloco.observacoes.trim()));
+  if (imagensDoBloco(bloco).length > 0) secao.appendChild(criarGaleria(bloco));
   return secao;
+}
+
+// Os serviços e os totais, só para leitura. Usado na prévia e na consulta de uma fase
+function desenharServicos(dados, lado) {
+  const blocos = blocosDoDocumento(dados);
+  if (blocos.length === 0) return [criar('p', 'aviso-vazio', 'Nenhum serviço cadastrado ainda.')];
+
+  const partes = [...blocos.map((bloco) => criarBlocoPrevia(bloco, lado)),
+    criarTotaisPrevia(montarTotaisFinais(dados, lado))];
+  const { incompletas } = calcularGeral(dados, lado);
+  if (incompletas) {
+    partes.push(criar('p', 'texto-alerta previa-aviso', `Linhas incompletas, fora dos totais: ${incompletas}.`));
+  }
+  return partes;
 }
 
 function mostrarPrevia() {
   const lado = ladoDaPrevia();
-  const blocos = blocosDoDocumento(estrutura);
-  document.querySelector('#janela-previa-titulo').textContent = `Prévia: ${buscarFase(estrutura.fase).rotulo}`;
+  const dados = dadosDaVersao(faseVista);        // sem consulta aberta, é a fase atual
+  document.querySelector('#janela-previa-titulo').textContent = `Prévia: ${buscarFase(dados.fase).rotulo}`;
 
   const resumo = criar('div', 'previa-resumo');
   [['Evento', `${formatarCodigo(evento)} · ${evento.nome}`], ['Cliente', evento.cliente],
@@ -80,20 +95,8 @@ function mostrarPrevia() {
     item.appendChild(criar('strong', '', valor));
     resumo.appendChild(item);
   });
-  conteudoPrevia.replaceChildren(resumo);
-
-  if (blocos.length === 0) {
-    conteudoPrevia.appendChild(criar('p', 'aviso-vazio', 'Nenhum serviço cadastrado ainda.'));
-    return;
-  }
-  conteudoPrevia.append(...blocos.map((bloco) => criarBlocoPrevia(bloco, lado)),
-    criarTotaisPrevia(montarTotaisFinais(estrutura, lado)));
-
-  const { incompletas } = calcularGeral(estrutura, lado);
-  if (incompletas) {
-    conteudoPrevia.appendChild(criar('p', 'texto-alerta previa-aviso',
-      `Linhas incompletas, fora dos totais: ${incompletas}.`));
-  }
+  conteudoPrevia.replaceChildren(resumo, ...desenharServicos(dados, lado));
+  preencherFotos();
 }
 
 document.querySelector('#botao-previa').addEventListener('click', () => {

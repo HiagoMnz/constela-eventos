@@ -10,14 +10,24 @@
    fornecedor. A do fornecedor pode sair só com os serviços DELE.
    ============================================================ */
 
-function desenharDadosGeraisPdf(doc, dados) {
-  const colunas = [
+// Os textos do topo (o Excel usa os mesmos)
+function informacoesDaEstrutura(dados) {
+  return [
     [['Cliente', evento.cliente], ['CNPJ/CPF', dados.cnpj], ['Solicitante', dados.solicitante],
       ['Telefone', dados.telefone], ['E-mail', dados.email]],
     [['Nº do evento', formatarCodigo(evento)], ['Evento', evento.nome], ['Período', formatarPeriodo(dados)],
       ['Local', dados.local], ['Hotel', dados.hotel]],
   ];
-  colunas.forEach((linhas, c) => {
+}
+
+function subtituloDaEstrutura(lado, fornecedor) {
+  return lado === 'fornecedor'
+    ? `Valores do fornecedor${fornecedor ? '' : ' · uso interno'}`
+    : `Evento ${formatarCodigo(evento)}`;
+}
+
+function desenharDadosGeraisPdf(doc, dados) {
+  informacoesDaEstrutura(dados).forEach((linhas, c) => {
     const x = MARGEM_PDF + c * 95;
     linhas.forEach(([rotulo, valor], l) => {
       const y = 31 + l * 5.5;
@@ -36,14 +46,57 @@ function desenharDadosGeraisPdf(doc, dados) {
   doc.line(MARGEM_PDF, 58, 210 - MARGEM_PDF, 58);
 }
 
-function gerarPdfEstrutura(dados, lado, fornecedor) {
+/*
+  As fotos do bloco, a partir da altura y. Se a linha de fotos não
+  couber no resto da folha, diminui um pouco para caber; se faltar
+  muito espaço, vai inteira para a próxima.
+  Devolve a altura onde o próximo conteúdo pode começar.
+*/
+const MENOR_REDUCAO_DA_FOTO = 0.6;
+
+function desenharFotosPdf(doc, bloco, y, cabecalhoDaPagina) {
+  const util = 210 - 2 * MARGEM_PDF;
+  const espaco = 5;
+  const fimDaFolha = 297 - 16;
+  const larguraDoQuadro = (porLinha) => (util - espaco * (porLinha - 1)) / porLinha;
+  organizarFotos(bloco, larguraDoQuadro).forEach(({ porLinha, altura, fotos }) => {
+    const quadro = larguraDoQuadro(porLinha);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    const legendas = fotos.map(({ legenda }) => (legenda ? doc.splitTextToSize(legenda, quadro) : []));
+    const alturaDasLegendas = Math.max(...legendas.map((l) => l.length)) * 3.6;
+    let escala = Math.min(1, (fimDaFolha - y - alturaDasLegendas - 4) / altura);
+    if (escala < MENOR_REDUCAO_DA_FOTO) {
+      doc.addPage();
+      cabecalhoDaPagina();
+      y = 28;
+      escala = 1;
+    }
+    // Linha incompleta fica no centro da folha
+    const inicio = (210 - quadro * fotos.length - espaco * (fotos.length - 1)) / 2;
+    fotos.forEach((f, i) => {
+      const centro = inicio + i * (quadro + espaco) + quadro / 2;
+      doc.addImage(f.foto, 'JPEG', centro - (f.largura * escala) / 2, y, f.largura * escala, f.altura * escala);
+      // O cabeçalho da página muda a letra: acertamos de novo
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(...PDF_CORES.cinza);
+      legendas[i].forEach((texto, l) => {
+        doc.text(texto, centro, y + altura * escala + 4 + l * 3.6, { align: 'center' });
+      });
+    });
+    y += altura * escala + alturaDasLegendas + 4;
+  });
+  return y;
+}
+
+async function gerarPdfEstrutura(dados, lado, fornecedor) {
+  await carregarFotosDoDocumento(dados);
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const fase = buscarFase(dados.fase);
-  const subtitulo = lado === 'fornecedor'
-    ? `Valores do fornecedor${fornecedor ? '' : ' · uso interno'}`
-    : `Evento ${formatarCodigo(evento)}`;
-  const cabecalhoDaPagina = () => desenharCabecalhoPdf(doc, fase.titulo, subtitulo);
+  const cabecalhoDaPagina = () =>
+    desenharCabecalhoPdf(doc, fase.titulo, subtituloDaEstrutura(lado, fornecedor));
 
   // O que é igual em todas as tabelas deste PDF
   const base = {
@@ -107,6 +160,7 @@ function gerarPdfEstrutura(dados, lado, fornecedor) {
       });
       y = doc.lastAutoTable.finalY;
     }
+    if (imagensDoBloco(bloco).length > 0) y = desenharFotosPdf(doc, bloco, y + 3, cabecalhoDaPagina);
     y += 7;
   });
 
@@ -128,11 +182,14 @@ function gerarPdfEstrutura(dados, lado, fornecedor) {
   });
 
   desenharRodapesPdf(doc);
+  doc.save(`${nomeDoArquivoEstrutura(dados, lado, fornecedor)}.pdf`);
+}
 
-  const partes = [fase.rotulo.toUpperCase(), formatarCodigo(evento), evento.cliente, evento.nome,
+function nomeDoArquivoEstrutura(dados, lado, fornecedor) {
+  const partes = [buscarFase(dados.fase).rotulo.toUpperCase(), formatarCodigo(evento), evento.cliente, evento.nome,
     // Com vários orçamentos no evento, o nome diz de qual é o arquivo
     servico.nome === 'Estrutura de Evento' ? null : servico.nome,
     fornecedor === servico.nome ? null : fornecedor,
     lado === 'fornecedor' ? 'Valores do fornecedor' : null];
-  doc.save(`${partes.filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]/g, '')}.pdf`);
+  return partes.filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]/g, '');
 }

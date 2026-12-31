@@ -3,13 +3,23 @@
 -- ------------------------------------------------------------
 -- COMO USAR: rode DEPOIS do esquema.sql. No painel do Supabase,
 -- abra "SQL Editor", cole TODO este arquivo e clique em "Run".
--- Pode rodar de novo sem medo: ele não apaga dados cadastrados.
+-- Antes do agencias.sql, pode rodar de novo: ele não apaga dados cadastrados.
 --
 -- Uma LINHA por passageiro em cada sentido, igual à planilha:
 -- quem chega e vai embora de avião tem duas linhas. Assim, duas
 -- pessoas podem editar passageiros diferentes ao mesmo tempo.
 -- ============================================================
 
+-- TRAVA: depois do agencias.sql, este arquivo não pode mais ser
+-- rodado, porque ele traria de volta a regra antiga, que mostra
+-- os dados de uma agência para as outras.
+do $$
+begin
+  if to_regclass('public.agencias') is not null then
+    raise exception 'O banco já está separado por agências: não rode este arquivo de novo. Nada foi alterado.';
+  end if;
+end;
+$$;
 
 -- ------------------------------------------------------------
 -- 1. TABELA

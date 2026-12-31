@@ -41,9 +41,14 @@ function juntarEstruturas(base, minha, dela, ficarComMinha) {
   function juntarBloco(b, m, d) {
     // Se alguém criou ou excluiu o bloco inteiro, decide o bloco inteiro
     if (!b || !m || !d) return escolher(b, m, d, `Bloco ${(m || d).titulo}`);
-    const bloco = juntarCampos(b, m, d, ['itens'], () => `Dados de ${m.titulo}`);
+    const bloco = juntarCampos(b, m, d, ['itens', 'imagens'], () => `Dados de ${m.titulo}`);
     bloco.itens = juntarLista(b.itens, m.itens, d.itens, (bi, mi, di) =>
       escolher(bi, mi, di, `${m.titulo}: ${(mi || di).descricao || 'linha sem descrição'}`));
+    // As fotos também se juntam uma a uma (blocos antigos não têm a lista)
+    if (b.imagens || m.imagens || d.imagens) {
+      bloco.imagens = juntarLista(b.imagens || [], m.imagens || [], d.imagens || [], (bi, mi, di) =>
+        escolher(bi, mi, di, `${m.titulo}: imagem ${(mi || di).legenda || 'sem legenda'}`));
+    }
     return bloco;
   }
 

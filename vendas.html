@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  CONSTELA EVENTOS — Lista de vendas
+  ------------------------------------------------------------
+  Quem comprou, o que comprou e como pagou. O endereço diz qual:
+      vendas.html?evento=<id do evento>&vendas=<id do serviço>
+  Com &contato=<id>, a janela já abre com os dados do contato.
+  ============================================================
+-->
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Constela Eventos — vendas de produtos do evento.">
+  <title>Lista de vendas | Constela Eventos</title>
+
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- A ORDEM IMPORTA: cada script usa o que os de cima criaram -->
+  <script src="js/vendor/supabase.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/demo.js" defer></script>
+  <script src="js/simulacao.js" defer></script>
+  <script src="js/sessao.js" defer></script>
+  <script src="js/agencia.js" defer></script>
+  <script src="js/comum.js" defer></script>
+  <script src="js/dados.js" defer></script>
+  <script src="js/vendor/jspdf.umd.min.js" defer></script>
+  <script src="js/vendor/jspdf.plugin.autotable.min.js" defer></script>
+  <script src="js/pdf-comum.js" defer></script>
+  <script src="js/excel-comum.js" defer></script>
+  <script src="js/vendas.js" defer></script>
+  <script src="js/lista-evento.js" defer></script>
+  <script src="js/vendas-exportar.js" defer></script>
+</head>
+<!-- pagina-protegida: o conteúdo só aparece depois do login (sessao.js) -->
+<body class="pagina-protegida">
+
+  <!-- HEADER: igual ao das outras páginas (comentários no painel.html) -->
+  <header class="cabecalho">
+    <div class="cabecalho__esquerda">
+      <button class="menu-botao" type="button"
+              aria-label="Abrir menu de navegação"
+              aria-expanded="false"
+              aria-controls="menu-navegacao">
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+      </button>
+
+      <nav id="menu-navegacao" class="menu" aria-label="Navegação rápida">
+        <ul class="menu__lista">
+          <li><a href="painel.html" class="menu__link">Página inicial</a></li>
+          <li><a href="pastas.html" class="menu__link">Eventos</a></li>
+        </ul>
+      </nav>
+
+      <a href="painel.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
+        <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
+        <span class="marca__textos" aria-hidden="true">
+          <span class="marca__nome">Constela</span>
+          <span class="marca__sub">Eventos</span>
+        </span>
+      </a>
+      <a href="mailto:eventos@constela.com.br" class="cabecalho__email">
+        eventos@constela.com.br
+      </a>
+    </div>
+
+    <div class="cabecalho__direita">
+      <!-- O nome de quem entrou é colocado pelo sessao.js -->
+      <span class="cabecalho__usuario"></span>
+    </div>
+  </header>
+
+  <main class="principal">
+    <div class="conteudo conteudo--largo">
+
+      <nav class="trilha" aria-label="Você está em">
+        <ol>
+          <li><a href="painel.html">Página inicial</a></li>
+          <li><a href="pastas.html">Pastas dos eventos</a></li>
+          <li><a href="pastas.html" id="trilha-evento">Evento</a></li>
+          <li aria-current="page">Lista de vendas</li>
+        </ol>
+      </nav>
+
+      <!-- O JS coloca o endereço certo (evento.html?id=...) -->
+      <a href="pastas.html" class="voltar" id="botao-voltar">
+        <svg class="voltar__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+          <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+        </svg>
+        Voltar para os serviços do evento
+      </a>
+
+      <!-- ===== TOPO: evento e totais ===== -->
+      <section class="evento-topo rooming-topo" id="lista-topo" aria-labelledby="lista-titulo">
+        <div>
+          <p class="evento-topo__codigo" id="lista-evento">—</p>
+          <h1 class="pagina-titulo" id="lista-titulo">Lista de vendas</h1>
+          <dl class="evento-topo__info">
+            <div><dt>Vendas</dt><dd id="total-vendas">—</dd></div>
+            <div><dt>Pax</dt><dd id="total-participantes">—</dd></div>
+            <div><dt>Recebido</dt><dd id="total-pago">—</dd></div>
+            <div><dt>A receber</dt><dd id="total-receber">—</dd></div>
+          </dl>
+        </div>
+        <div class="rooming-topo__acoes">
+          <button type="button" class="botao botao--secundario" data-abrir-produtos>
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M17.63 5.84C17.27 5.33 16.67 5 16 5L5 5.01C3.9 5.01 3 5.9 3 7v10c0 1.1.9 1.99 2 1.99L16 19c.67 0 1.27-.33 1.63-.84L22 12l-4.37-6.16z"/></svg>
+            Produtos
+          </button>
+          <button type="button" class="botao botao--secundario" data-abrir-tipos>
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 2 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/></svg>
+            Tipos
+          </button>
+          <button type="button" class="botao botao--secundario" id="botao-previa" disabled>
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>
+            </svg>
+            Prévia
+          </button>
+          <button type="button" class="botao botao--secundario" id="botao-exportar" disabled>
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+            </svg>
+            Baixar PDF
+          </button>
+          <button type="button" class="botao botao--secundario" id="botao-excel" disabled>
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+            </svg>
+            Baixar Excel
+          </button>
+          <button type="button" class="botao" id="botao-adicionar">
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            Adicionar venda
+          </button>
+        </div>
+      </section>
+
+      <section id="secao-lista" aria-label="Lista de vendas">
+        <!-- Vendas canceladas e reembolsadas não entram -->
+        <details class="resumo-vendas" id="resumo" open hidden>
+          <summary>Resumo das vendas</summary>
+          <div class="resumo-vendas__blocos">
+          <div class="tabela-rolagem">
+          <table class="resumo-vendas__tabela">
+            <thead><tr><th scope="col">Produto</th><th scope="col">Qtde.</th><th scope="col">Recebido</th><th scope="col">A receber</th></tr></thead>
+            <tbody id="resumo-produto"></tbody>
+          </table>
+          </div>
+          <div class="tabela-rolagem" id="bloco-resumo-grupo" hidden>
+          <table class="resumo-vendas__tabela">
+            <thead><tr><th scope="col">Grupo</th><th scope="col">Qtde.</th><th scope="col">Recebido</th><th scope="col">A receber</th></tr></thead>
+            <tbody id="resumo-grupo"></tbody>
+          </table>
+          </div>
+          </div>
+        </details>
+
+        <div class="malha-barra">
+          <div class="busca">
+            <label for="campo-busca" class="visualmente-oculto">Buscar nome ou CPF</label>
+            <input type="search" id="campo-busca" class="busca__campo" placeholder="Buscar nome ou CPF...">
+          </div>
+        </div>
+
+        <!-- As opções de cada filtro vêm da própria lista -->
+        <div class="filtros filtros--compactos" role="group" aria-label="Filtros">
+          <div class="filtros__item">
+            <label for="filtro-situacao" class="filtros__rotulo">Situação</label>
+            <select id="filtro-situacao" class="filtros__campo"><option value="">Todas</option></select>
+          </div>
+          <div class="filtros__item">
+            <label for="filtro-produto" class="filtros__rotulo">Produto</label>
+            <select id="filtro-produto" class="filtros__campo"><option value="">Todos</option></select>
+          </div>
+          <div class="filtros__item">
+            <label for="filtro-forma" class="filtros__rotulo">Pagamento</label>
+            <select id="filtro-forma" class="filtros__campo"><option value="">Todos</option></select>
+          </div>
+          <div class="filtros__item">
+            <label for="filtro-grupo" class="filtros__rotulo">Grupo</label>
+            <select id="filtro-grupo" class="filtros__campo"><option value="">Todos</option></select>
+          </div>
+          <button type="button" class="filtros__limpar" id="limpar-filtros" hidden>Limpar filtros</button>
+          <p class="filtros__contador" id="lista-contador" role="status"></p>
+        </div>
+
+        <!-- Clicar no título de uma coluna classifica por ela -->
+        <div class="tabela-rolagem tabela-rolagem--alta" id="lista-tabela">
+          <table class="tabela-malha">
+            <caption class="visualmente-oculto">Lista de vendas</caption>
+            <thead id="lista-cabecalho"></thead>
+            <tbody id="lista-corpo"></tbody>
+          </table>
+        </div>
+        <p class="aviso-vazio" id="lista-vazia" hidden></p>
+      </section>
+
+      <p class="aviso-vazio" id="lista-erro" hidden></p>
+      <p class="aviso-vazio" id="lista-nao-encontrada" hidden>
+        Lista não encontrada. <a href="pastas.html">Voltar para a lista de eventos</a>.
+      </p>
+    </div>
+  </main>
+
+
+  <!-- ===== JANELA: ADICIONAR OU EDITAR =====
+       O name de cada campo é igual ao da coluna no banco.
+       "Cancelar" é type="button": assim, Enter SALVA. -->
+  <dialog class="janela janela--larga" id="janela-pessoa" aria-labelledby="janela-pessoa-titulo">
+    <form method="dialog" id="form-pessoa" novalidate>
+      <h2 class="janela__titulo" id="janela-pessoa-titulo"></h2>
+      <h3 class="faixa">Quem comprou</h3>
+      <div class="janela__grade">
+        <div class="janela__grade-cheia">
+          <label for="p-nome" class="janela__rotulo">Quem comprou</label>
+          <input type="text" id="p-nome" name="nome" class="janela__campo" autocomplete="off" maxlength="80">
+        </div>
+        <div>
+          <label for="p-telefone" class="janela__rotulo">Telefone <span class="janela__opcional">(opcional)</span></label>
+          <input type="tel" id="p-telefone" name="telefone" class="janela__campo janela__campo--normal" autocomplete="off" maxlength="30">
+        </div>
+        <div>
+          <label for="p-email" class="janela__rotulo">E-mail <span class="janela__opcional">(opcional)</span></label>
+          <input type="email" id="p-email" name="email" class="janela__campo janela__campo--normal" autocomplete="off" maxlength="120">
+        </div>
+        <div>
+          <label for="p-grupo" class="janela__rotulo">Grupo <span class="janela__opcional">(opcional)</span></label>
+          <input type="text" id="p-grupo" name="grupo" class="janela__campo" autocomplete="off" maxlength="40" list="lista-grupos" placeholder="Ex.: empresa ou equipe">
+        </div>
+        <div>
+          <label for="p-data_venda" class="janela__rotulo">Data da venda <span class="janela__opcional">(opcional)</span></label>
+          <input type="date" id="p-data_venda" name="data_venda" class="janela__campo janela__campo--normal" autocomplete="off">
+        </div>
+      </div>
+
+      <h3 class="faixa">Produto</h3>
+      <div class="janela__grade">
+        <div>
+          <label for="p-produto" class="janela__rotulo">Produto</label>
+          <select id="p-produto" name="produto_id" class="janela__campo janela__campo--normal"></select>
+          <button type="button" class="botao-link" data-abrir-produtos>Criar ou editar produtos</button>
+        </div>
+      </div>
+
+      <h3 class="faixa">Pax</h3>
+      <p class="janela__dica">O que pedir de cada um, como CPF ou tamanho da camiseta, é definido no produto.</p>
+      <div id="participantes"></div>
+      <button type="button" class="botao-texto" id="mais-participante">+ Mais um pax</button>
+      <button type="button" class="botao-link" data-abrir-tipos>Criar ou editar tipos</button>
+
+      <div class="janela__grade">
+        <div>
+          <label for="p-valor" class="janela__rotulo">Valor total (R$)</label>
+          <input type="number" id="p-valor" name="valor" class="janela__campo janela__campo--normal" autocomplete="off" min="0" max="9999999" step="0.01" inputmode="decimal" aria-describedby="dica-valor">
+        </div>
+        <div>
+          <label for="p-situacao" class="janela__rotulo">Situação</label>
+          <select id="p-situacao" name="situacao" class="janela__campo janela__campo--normal">
+            <option value="pago">Pago</option>
+            <option value="a-receber">A receber</option>
+            <option value="cancelado">Cancelado</option>
+            <option value="reembolsado">Reembolsado</option>
+          </select>
+        </div>
+      </div>
+      <p class="janela__dica" id="dica-valor">Vem da soma dos preços, e você pode mudar. Use 0 para isento.</p>
+
+      <h3 class="faixa">Pagamento</h3>
+      <div id="pagamentos"></div>
+      <button type="button" class="botao-texto" id="mais-pagamento">+ Dividir o pagamento</button>
+      <p class="janela__erro" id="aviso-pagamentos" role="status"></p>
+
+      <div class="janela__grade">
+        <div class="janela__grade-cheia">
+          <label for="p-observacao" class="janela__rotulo">Observação <span class="janela__opcional">(opcional)</span></label>
+          <input type="text" id="p-observacao" name="observacao" class="janela__campo janela__campo--normal" autocomplete="off" maxlength="500">
+        </div>
+      </div>
+
+      <p class="janela__erro" id="erro-pessoa" role="alert"></p>
+      <div class="janela__acoes">
+        <button type="button" class="botao botao--secundario" id="cancelar-pessoa">Cancelar</button>
+        <button type="submit" class="botao" id="salvar-pessoa">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+  <!-- A janela "Produtos do evento" é montada pelo lista-evento.js -->
+
+  <!--
+    MODELOS: <template> não aparece na página. O vendas.js copia
+    um destes para cada participante e cada pagamento.
+  -->
+  <template id="modelo-participante">
+    <fieldset class="grupo">
+      <legend class="grupo__titulo"><span data-numero></span></legend>
+      <div class="janela__grade">
+        <div class="janela__grade-cheia">
+          <label class="janela__rotulo janela__rotulo--pequeno">Nome completo</label>
+          <input type="text" data-campo="nome" class="janela__campo" autocomplete="off" maxlength="80">
+        </div>
+        <div>
+          <label class="janela__rotulo janela__rotulo--pequeno">Tipo</label>
+          <select data-campo="tipo" class="janela__campo janela__campo--normal"></select>
+        </div>
+        <div>
+          <label class="janela__rotulo janela__rotulo--pequeno">Preço</label>
+          <select data-campo="faixa" class="janela__campo janela__campo--normal"></select>
+        </div>
+        <div data-documento="cpf" hidden>
+          <label class="janela__rotulo janela__rotulo--pequeno">CPF</label>
+          <input type="text" data-campo="cpf" class="janela__campo janela__campo--normal" autocomplete="off" maxlength="20" inputmode="numeric">
+        </div>
+        <div data-documento="rg" hidden>
+          <label class="janela__rotulo janela__rotulo--pequeno">RG e órgão emissor</label>
+          <input type="text" data-campo="rg" class="janela__campo janela__campo--normal" autocomplete="off" maxlength="40">
+        </div>
+        <div data-documento="nascimento" hidden>
+          <label class="janela__rotulo janela__rotulo--pequeno">Data de nascimento</label>
+          <input type="date" data-campo="nascimento" class="janela__campo janela__campo--normal" autocomplete="off">
+        </div>
+        <!-- Os itens adicionais do produto entram aqui -->
+      </div>
+      <button type="button" class="botao-texto" data-tirar>Tirar pax</button>
+    </fieldset>
+  </template>
+
+  <template id="modelo-pagamento">
+    <div class="pagamento">
+      <div class="janela__grade">
+        <div>
+          <label class="janela__rotulo janela__rotulo--pequeno">Forma de pagamento</label>
+          <select data-campo="forma" class="janela__campo janela__campo--normal"></select>
+        </div>
+        <div>
+          <label class="janela__rotulo janela__rotulo--pequeno">Parcelas</label>
+          <select data-campo="parcelas" class="janela__campo janela__campo--normal"></select>
+        </div>
+        <div>
+          <label class="janela__rotulo janela__rotulo--pequeno">Valor desta parte (R$)</label>
+          <input type="number" data-campo="valor" class="janela__campo janela__campo--normal" autocomplete="off" min="0" max="9999999" step="0.01" inputmode="decimal">
+        </div>
+        <div>
+          <label class="janela__rotulo janela__rotulo--pequeno">Comprovante (link ou nome do arquivo)</label>
+          <input type="text" data-campo="comprovante" class="janela__campo janela__campo--normal" autocomplete="off" maxlength="600" placeholder="Cole o link do arquivo">
+        </div>
+      </div>
+      <a data-abrir class="pagamento__abrir" target="_blank" rel="noopener noreferrer" hidden>Abrir comprovante</a>
+      <button type="button" class="botao-texto" data-tirar>Tirar pagamento</button>
+    </div>
+  </template>
+
+  <!-- ===== JANELA: PRÉVIA =====
+       A lista da tela, com os filtros, como sai no PDF e no Excel
+       (vendas-exportar.js) -->
+  <dialog class="janela janela--previa" id="janela-previa" aria-labelledby="janela-previa-titulo">
+    <form method="dialog">
+      <div class="previa-topo">
+        <h2 class="janela__titulo" id="janela-previa-titulo">Prévia da lista de vendas</h2>
+      </div>
+      <div id="previa-conteudo"></div>
+      <div class="janela__acoes">
+        <button type="submit" value="fechar" class="botao botao--secundario">Fechar</button>
+        <button type="button" class="botao botao--secundario" id="previa-excel">Baixar Excel</button>
+        <button type="button" class="botao" id="previa-exportar">Baixar PDF</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Sugestões -->
+  <datalist id="lista-grupos"></datalist>
+
+  <footer class="rodape">
+    <p>&copy; <span id="ano-atual">2026</span> Constela Eventos. Todos os direitos reservados.</p>
+  </footer>
+
+</body>
+</html>

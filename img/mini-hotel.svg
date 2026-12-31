@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 116">
+<style>
+.j{animation:a 3s ease-in-out infinite alternate}.j2{animation-delay:-1.2s;animation-duration:4s}.j3{animation-delay:-2.4s;animation-duration:3.5s}
+@keyframes a{0%,40%{fill:#E0A43A}80%,to{fill:#8A90BA}}
+@media (prefers-reduced-motion:reduce){.j{animation:none}}
+</style>
+<path fill="#8A90BA" d="M86 46h30v70H86z"/><path fill="#3B4172" d="M95 56h12v12H95zM95 78h12v12H95z"/><path fill="#3B4172" d="M8 14h78v102H8z"/><path fill="#0D1024" d="M3 8h88v8H3z"/><path fill="#8A90BA" d="M18 24h12v12h-12z"/><path class="j j1" fill="#E0A43A" d="M40 24h12v12h-12z"/><path fill="#8A90BA" d="M62 24h12v12h-12z"/><path fill="#8A90BA" d="M18 46h12v12h-12z"/><path fill="#8A90BA" d="M40 46h12v12h-12z"/><path class="j j2" fill="#E0A43A" d="M62 46h12v12h-12z"/><path class="j j3" fill="#E0A43A" d="M18 68h12v12h-12z"/><path fill="#8A90BA" d="M40 68h12v12h-12z"/><path fill="#8A90BA" d="M62 68h12v12h-12z"/><path fill="#E0A43A" d="M32 90h30v5H32z"/><path fill="#F9F7F2" d="M37 95h20v21H37z"/>
+</svg>

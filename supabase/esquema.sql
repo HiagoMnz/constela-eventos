@@ -2,8 +2,8 @@
 -- CONSTELA EVENTOS — Banco de dados (Supabase / PostgreSQL)
 -- ------------------------------------------------------------
 -- COMO USAR: no painel do Supabase, abra "SQL Editor",
--- cole TODO este arquivo e clique em "Run". Pode rodar de
--- novo sem medo: ele não apaga dados já cadastrados.
+-- cole TODO este arquivo e clique em "Run". Antes do
+-- agencias.sql, pode rodar de novo: ele não apaga dados.
 --
 -- O que este arquivo cria:
 --   1. Tabela PERFIS     → quem pode entrar e com qual papel
@@ -25,6 +25,16 @@
 --   bloqueado → não entra mais (sem apagar o histórico)
 -- ============================================================
 
+-- TRAVA: depois do agencias.sql, este arquivo não pode mais ser
+-- rodado, porque ele traria de volta a regra antiga, que mostra
+-- os dados de uma agência para as outras.
+do $$
+begin
+  if to_regclass('public.agencias') is not null then
+    raise exception 'O banco já está separado por agências: não rode este arquivo de novo. Nada foi alterado.';
+  end if;
+end;
+$$;
 
 -- ------------------------------------------------------------
 -- 1. PERFIS

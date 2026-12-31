@@ -8,11 +8,14 @@
    ============================================================ */
 
 
-// Cores da marca no formato que o jsPDF entende: [R, G, B]
+// Cores da marca no formato que o jsPDF entende: [R, G, B].
+// "get" = calculado na hora do uso: assim valem as cores da
+// agência de quem está logado (js/agencia.js).
 const PDF_CORES = {
-  noite: [27, 31, 59],
-  estrela: [224, 164, 58],
-  estrelaEscura: [140, 98, 22],
+  get noite() { return corEmRgb(coresDaAgencia(AGENCIA)['--noite']); },
+  get estrela() { return corEmRgb(coresDaAgencia(AGENCIA)['--estrela']); },
+  get estrelaEscura() { return corEmRgb(coresDaAgencia(AGENCIA)['--estrela-escura']); },
+  get estrelaNoEscuro() { return corEmRgb(coresDaAgencia(AGENCIA)['--estrela-no-escuro']); },
   linho: [244, 241, 234],
   cinza: [91, 94, 115],
   borda: [226, 220, 205],
@@ -32,6 +35,21 @@ function desenharCabecalhoPdf(doc, titulo, subtitulo) {
   doc.setFillColor(...PDF_CORES.noite);   // "..." espalha [R,G,B] em R, G, B
   doc.rect(0, 0, largura, 22, 'F');       // 'F' = preenchido (Fill)
 
+  if (usaMarcaConstela()) desenharMarcaConstela(doc);
+  else desenharMarcaDaAgencia(doc, largura / 2 - MARGEM_PDF);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(...PDF_CORES.linho);
+  doc.text(titulo, largura - MARGEM_PDF, 11, { align: 'right' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(...PDF_CORES.estrelaNoEscuro);
+  doc.text(subtitulo.toUpperCase(), largura - MARGEM_PDF, 16, { align: 'right' });
+}
+
+function desenharMarcaConstela(doc) {
   desenharEstrela(doc, 19, 11, 7);
 
   doc.setFont('times', 'bold');
@@ -41,18 +59,32 @@ function desenharCabecalhoPdf(doc, titulo, subtitulo) {
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
-  doc.setTextColor(...PDF_CORES.estrela);
+  doc.setTextColor(...PDF_CORES.estrelaNoEscuro);
   doc.text('E V E N T O S', 29.3, 16);
+}
 
+// Logo (num quadro branco, para aparecer no fundo escuro) + nome
+function desenharMarcaDaAgencia(doc, larguraMaxima) {
+  let x = MARGEM_PDF;
+  if (AGENCIA.logo) {
+    const imagem = doc.getImageProperties(AGENCIA.logo);
+    const escala = Math.min(40 / imagem.width, 14 / imagem.height);   // cabe em 40 x 14 mm
+    const [l, a] = [imagem.width * escala, imagem.height * escala];
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(x, 3, l + 2, 16, 1.5, 1.5, 'F');
+    doc.addImage(AGENCIA.logo, imagem.fileType, x + 1, 11 - a / 2, l, a);
+    x += l + 6;
+  }
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14);
   doc.setTextColor(...PDF_CORES.linho);
-  doc.text(titulo, largura - MARGEM_PDF, 11, { align: 'right' });
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...PDF_CORES.estrela);
-  doc.text(subtitulo.toUpperCase(), largura - MARGEM_PDF, 16, { align: 'right' });
+  // Nome comprido: diminui a letra até caber
+  let tamanho = 14;
+  doc.setFontSize(tamanho);
+  while (tamanho > 7 && doc.getTextWidth(AGENCIA.nome) > larguraMaxima - (x - MARGEM_PDF)) {
+    tamanho -= 1;
+    doc.setFontSize(tamanho);
+  }
+  doc.text(AGENCIA.nome, x, 11, { baseline: 'middle' });
 }
 
 /*
@@ -97,7 +129,8 @@ function desenharRodapesPdf(doc) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(...PDF_CORES.cinza);
-    doc.text(`Constela Eventos · eventos@constela.com.br · Gerado em ${geradoEm}`, MARGEM_PDF, linha + 4);
+    const contato = [AGENCIA.nome, AGENCIA.email_contato, `Gerado em ${geradoEm}`].filter(Boolean).join(' · ');
+    doc.text(contato, MARGEM_PDF, linha + 4);
     doc.text(`Página ${pagina} de ${total}`, largura - MARGEM_PDF, linha + 4, { align: 'right' });
   }
 }

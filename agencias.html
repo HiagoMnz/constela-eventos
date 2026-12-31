@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  CONSTELA EVENTOS — Agências (só o DONO do sistema)
+  ------------------------------------------------------------
+  O dono cadastra cada agência com o e-mail do primeiro
+  administrador dela, e pode suspender o acesso. Os eventos das
+  outras agências NÃO aparecem aqui (o banco não os entrega).
+  ============================================================
+-->
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Constela Eventos — agências que usam o sistema.">
+  <title>Agências | Constela Eventos</title>
+
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+
+  <!--
+    FONTES DA MARCA (Google Fonts)
+    - preconnect: "adianta" a conexão com o servidor das fontes,
+      para elas carregarem mais rápido.
+    - O link baixa a Fraunces (marca) e a Inter (textos).
+    - display=swap: enquanto a fonte não chega, o texto aparece
+      com uma fonte reserva (a página não fica em branco).
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+
+  <script src="js/vendor/supabase.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/demo.js" defer></script>
+  <script src="js/simulacao.js" defer></script>
+  <script src="js/sessao.js" defer></script>
+  <script src="js/agencia.js" defer></script>
+  <script src="js/comum.js" defer></script>
+  <script src="js/agencias.js" defer></script>
+</head>
+<body class="pagina-protegida">
+
+  <header class="cabecalho">
+    <div class="cabecalho__esquerda">
+      <button class="menu-botao" type="button"
+              aria-label="Abrir menu de navegação"
+              aria-expanded="false"
+              aria-controls="menu-navegacao">
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+      </button>
+
+      <nav id="menu-navegacao" class="menu" aria-label="Navegação rápida">
+        <ul class="menu__lista">
+          <li><a href="painel.html" class="menu__link">Página inicial</a></li>
+          <li><a href="pastas.html" class="menu__link">Eventos</a></li>
+        </ul>
+      </nav>
+
+      <a href="painel.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
+        <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
+        <span class="marca__textos" aria-hidden="true">
+          <span class="marca__nome">Constela</span>
+          <span class="marca__sub">Eventos</span>
+        </span>
+      </a>
+      <a href="mailto:eventos@constela.com.br" class="cabecalho__email">
+        eventos@constela.com.br
+      </a>
+    </div>
+
+    <div class="cabecalho__direita">
+      <span class="cabecalho__usuario"></span>
+    </div>
+  </header>
+
+  <main class="principal">
+    <div class="conteudo">
+
+      <nav class="trilha" aria-label="Você está em">
+        <ol>
+          <li><a href="painel.html">Página inicial</a></li>
+          <li aria-current="page">Agências</li>
+        </ol>
+      </nav>
+
+      <div class="pagina-topo">
+        <div>
+          <h1 class="pagina-titulo">Agências</h1>
+          <h2 class="pagina-subtitulo">Cadastre as empresas que usam o sistema</h2>
+        </div>
+      </div>
+
+      <section class="quadro" aria-labelledby="nova-agencia-titulo">
+        <h3 class="quadro__titulo" id="nova-agencia-titulo">Nova agência</h3>
+        <form id="form-agencia" novalidate>
+          <div class="quadro__linha">
+            <div>
+              <label for="agencia-nome" class="janela__rotulo">Nome da agência</label>
+              <input type="text" id="agencia-nome" class="janela__campo janela__campo--normal" maxlength="60" autocomplete="off">
+            </div>
+            <div>
+              <label for="agencia-email" class="janela__rotulo">E-mail do primeiro administrador</label>
+              <input type="email" id="agencia-email" class="janela__campo janela__campo--normal" maxlength="120" autocomplete="off">
+            </div>
+            <button type="submit" class="botao">Cadastrar</button>
+          </div>
+          <p class="janela__erro" id="erro-agencia" aria-live="polite"></p>
+        </form>
+        <p class="quadro__ajuda">Avise o administrador para criar a conta em "Entrar" → "Criar conta", com esse mesmo e-mail. Se ele aparecer como pendente aqui, confira e clique em Aprovar.</p>
+      </section>
+
+      <!-- Os quadros são criados pelo js/agencias.js -->
+      <div id="lista-agencias"></div>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <p>&copy; <span id="ano-atual">2026</span> Constela Eventos. Todos os direitos reservados.</p>
+  </footer>
+
+</body>
+</html>

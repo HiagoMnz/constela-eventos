@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 138 76">
+<style>
+.p{animation:o 4s ease-in-out infinite}.p2{animation-delay:.5s}.p3{animation-delay:1s}.p4{animation-delay:1.5s}
+@keyframes o{0%,24%,to{transform:none}12%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.p{animation:none}}
+</style>
+<g transform="translate(18 76)"><g class="p p1"><circle cy="-60" r="10" fill="#F2C9A5"/><path fill="#3B4172" d="M-15 4v-34q0-17 15-17t15 17V4z"/><path fill="none" stroke="#F9F7F2" stroke-width="2" d="M-6-46 0-31l6-15"/><path fill="#F9F7F2" d="M-6-32H6v14H-6z"/></g></g><g transform="translate(52 76)"><g class="p p2"><circle cy="-60" r="10" fill="#F2C9A5"/><path fill="#0D1024" d="M-15 4v-34q0-17 15-17t15 17V4z"/><path fill="none" stroke="#F9F7F2" stroke-width="2" d="M-6-46 0-31l6-15"/><path fill="#F9F7F2" d="M-6-32H6v14H-6z"/></g></g><g transform="translate(86 76)"><g class="p p3"><circle cy="-60" r="10" fill="#F2C9A5"/><path fill="#6A709E" d="M-15 4v-34q0-17 15-17t15 17V4z"/><path fill="none" stroke="#F9F7F2" stroke-width="2" d="M-6-46 0-31l6-15"/><path fill="#F9F7F2" d="M-6-32H6v14H-6z"/></g></g><g transform="translate(120 76)"><g class="p p4"><circle cy="-60" r="10" fill="#F2C9A5"/><path fill="#3B4172" d="M-15 4v-34q0-17 15-17t15 17V4z"/><path fill="none" stroke="#F9F7F2" stroke-width="2" d="M-6-46 0-31l6-15"/><path fill="#F9F7F2" d="M-6-32H6v14H-6z"/></g></g>
+</svg>

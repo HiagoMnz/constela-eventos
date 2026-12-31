@@ -352,7 +352,7 @@ function prepararLancamento() {
 
 document.querySelector('#botao-adicionar').addEventListener('click', () => {
   BLOCOS.forEach((bloco) => {
-    bloco.ligar.checked = bloco.sentido === sentidoAtual();
+    bloco.ligar.checked = ['geral', bloco.sentido].includes(sentidoAtual());
     bloco.memoria = {};
     Object.values(bloco.campos).forEach((campo) => { campo.value = ''; });
   });

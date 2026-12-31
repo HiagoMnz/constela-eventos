@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  CONSTELA EVENTOS — Credenciamento
+  ------------------------------------------------------------
+  Quem está para chegar, quem já chegou e o que cada pessoa
+  pegou. O endereço diz qual lista abrir:
+      credenciamento.html?evento=<id do evento>&credenciamento=<id do serviço>
+  O QR Code de cada pessoa abre outra página: confirmar.html.
+  ============================================================
+-->
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Constela Eventos — chegada das pessoas e entrega dos itens.">
+  <title>Credenciamento | Constela Eventos</title>
+
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- A ORDEM IMPORTA: cada script usa o que os de cima criaram -->
+  <script src="js/vendor/supabase.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/demo.js" defer></script>
+  <script src="js/simulacao.js" defer></script>
+  <script src="js/sessao.js" defer></script>
+  <script src="js/agencia.js" defer></script>
+  <script src="js/comum.js" defer></script>
+  <script src="js/dados.js" defer></script>
+  <script src="js/pdf-comum.js" defer></script>
+  <script src="js/excel-comum.js" defer></script>
+  <script src="js/planilha-comum.js" defer></script>
+  <script src="js/credenciamento.js" defer></script>
+  <script src="js/lista-evento.js" defer></script>
+  <script src="js/credenciamento-itens.js" defer></script>
+  <script src="js/credenciamento-qrcode.js" defer></script>
+  <script src="js/credenciamento-importar.js" defer></script>
+</head>
+<!-- pagina-protegida: o conteúdo só aparece depois do login (sessao.js) -->
+<body class="pagina-protegida">
+
+  <!-- HEADER: igual ao das outras páginas (comentários no painel.html) -->
+  <header class="cabecalho">
+    <div class="cabecalho__esquerda">
+      <button class="menu-botao" type="button"
+              aria-label="Abrir menu de navegação"
+              aria-expanded="false"
+              aria-controls="menu-navegacao">
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+      </button>
+
+      <nav id="menu-navegacao" class="menu" aria-label="Navegação rápida">
+        <ul class="menu__lista">
+          <li><a href="painel.html" class="menu__link">Página inicial</a></li>
+          <li><a href="pastas.html" class="menu__link">Eventos</a></li>
+        </ul>
+      </nav>
+
+      <a href="painel.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
+        <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
+        <span class="marca__textos" aria-hidden="true">
+          <span class="marca__nome">Constela</span>
+          <span class="marca__sub">Eventos</span>
+        </span>
+      </a>
+      <a href="mailto:eventos@constela.com.br" class="cabecalho__email">
+        eventos@constela.com.br
+      </a>
+    </div>
+
+    <div class="cabecalho__direita">
+      <!-- O nome de quem entrou é colocado pelo sessao.js -->
+      <span class="cabecalho__usuario"></span>
+    </div>
+  </header>
+
+  <main class="principal">
+    <div class="conteudo conteudo--largo">
+
+      <nav class="trilha" aria-label="Você está em">
+        <ol>
+          <li><a href="painel.html">Página inicial</a></li>
+          <li><a href="pastas.html">Pastas dos eventos</a></li>
+          <li><a href="pastas.html" id="trilha-evento">Evento</a></li>
+          <li aria-current="page">Credenciamento</li>
+        </ol>
+      </nav>
+
+      <!-- O JS coloca o endereço certo (evento.html?id=...) -->
+      <a href="pastas.html" class="voltar" id="botao-voltar">
+        <svg class="voltar__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+          <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+        </svg>
+        Voltar para os serviços do evento
+      </a>
+
+      <!-- ===== TOPO: evento e totais ===== -->
+      <section class="evento-topo rooming-topo" id="lista-topo" aria-labelledby="lista-titulo">
+        <div>
+          <p class="evento-topo__codigo" id="lista-evento">—</p>
+          <h1 class="pagina-titulo" id="lista-titulo">Credenciamento</h1>
+          <dl class="evento-topo__info">
+            <div><dt>Na lista</dt><dd id="total-lista">—</dd></div>
+            <div><dt>Chegaram</dt><dd id="total-chegaram">—</dd></div>
+            <div><dt>Faltam</dt><dd id="total-faltam">—</dd></div>
+            <div><dt>Confirmaram</dt><dd id="total-confirmaram">—</dd></div>
+          </dl>
+        </div>
+        <div class="rooming-topo__acoes">
+          <button type="button" class="botao botao--secundario" id="botao-itens">
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20 2H4a2 2 0 0 0-2 2v4h1v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8h1V4a2 2 0 0 0-2-2zm-5 12H9v-2h6v2zm5-8H4V4h16v2z"/></svg>
+            Itens e estoque
+          </button>
+          <button type="button" class="botao botao--secundario" id="botao-importar">
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/></svg>
+            Importar planilha
+          </button>
+          <button type="button" class="botao botao--secundario" id="botao-adicionar">
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            Adicionar pessoa
+          </button>
+        </div>
+      </section>
+
+      <section id="secao-lista" aria-label="Lista de credenciamento">
+        <div class="malha-barra">
+          <div class="busca">
+            <label for="campo-busca" class="visualmente-oculto">Buscar nome ou CPF</label>
+            <input type="search" id="campo-busca" class="busca__campo" placeholder="Buscar nome ou CPF..." autocomplete="off">
+          </div>
+        </div>
+
+        <div class="filtros filtros--compactos" role="group" aria-label="Filtros">
+          <div class="filtros__item">
+            <label for="filtro-chegada" class="filtros__rotulo">Chegada</label>
+            <select id="filtro-chegada" class="filtros__campo"><option value="">Todos</option></select>
+          </div>
+          <div class="filtros__item">
+            <label for="filtro-itens" class="filtros__rotulo">Itens</label>
+            <select id="filtro-itens" class="filtros__campo"><option value="">Todos</option></select>
+          </div>
+          <div class="filtros__item">
+            <label for="filtro-confirmacao" class="filtros__rotulo">Recebimento</label>
+            <select id="filtro-confirmacao" class="filtros__campo"><option value="">Todos</option></select>
+          </div>
+          <div class="filtros__item">
+            <label for="filtro-grupo" class="filtros__rotulo">Grupo</label>
+            <select id="filtro-grupo" class="filtros__campo"><option value="">Todos</option></select>
+          </div>
+          <div class="filtros__item">
+            <label for="filtro-tipo" class="filtros__rotulo">Tipo</label>
+            <select id="filtro-tipo" class="filtros__campo"><option value="">Todos</option></select>
+          </div>
+          <button type="button" class="filtros__limpar" id="limpar-filtros" hidden>Limpar filtros</button>
+          <p class="filtros__contador" id="lista-contador" role="status"></p>
+        </div>
+
+        <!-- Clicar no título de uma coluna classifica por ela -->
+        <div class="tabela-rolagem tabela-rolagem--alta" id="lista-tabela">
+          <table class="tabela-malha tabela-credenciamento">
+            <caption class="visualmente-oculto">Lista de credenciamento</caption>
+            <thead id="lista-cabecalho"></thead>
+            <tbody id="lista-corpo"></tbody>
+          </table>
+        </div>
+        <p class="aviso-vazio" id="lista-vazia" hidden></p>
+      </section>
+
+      <p class="aviso-vazio" id="lista-erro" hidden></p>
+      <p class="aviso-vazio" id="lista-nao-encontrada" hidden>
+        Lista não encontrada. <a href="pastas.html">Voltar para a lista de eventos</a>.
+      </p>
+    </div>
+  </main>
+
+
+  <!-- ===== JANELA: ADICIONAR OU EDITAR =====
+       O name de cada campo é igual ao da coluna no banco. -->
+  <datalist id="lista-grupos"></datalist>
+  <dialog class="janela janela--larga" id="janela-pessoa" aria-labelledby="janela-pessoa-titulo">
+    <form method="dialog" id="form-pessoa" novalidate>
+      <h2 class="janela__titulo" id="janela-pessoa-titulo"></h2>
+      <label for="p-nome" class="janela__rotulo">Nome completo</label>
+      <input type="text" id="p-nome" name="nome" class="janela__campo" autocomplete="off" maxlength="80">
+      <div class="janela__grade">
+        <div>
+          <label for="p-cpf" class="janela__rotulo">CPF <span class="janela__opcional">(opcional)</span></label>
+          <input type="text" id="p-cpf" name="cpf" class="janela__campo janela__campo--normal" autocomplete="off"
+                 maxlength="14" inputmode="numeric" placeholder="000.000.000-00">
+        </div>
+        <div>
+          <label for="p-nascimento" class="janela__rotulo">Data de nascimento <span class="janela__opcional">(opcional)</span></label>
+          <input type="date" id="p-nascimento" name="nascimento" class="janela__campo janela__campo--normal" autocomplete="off" min="1900-01-01">
+        </div>
+        <div>
+          <label for="p-grupo" class="janela__rotulo">Grupo <span class="janela__opcional">(opcional)</span></label>
+          <input type="text" id="p-grupo" name="grupo" class="janela__campo" autocomplete="off" maxlength="40" list="lista-grupos" placeholder="Ex.: empresa ou equipe">
+        </div>
+        <div>
+          <label for="p-tipo" class="janela__rotulo">Tipo <span class="janela__opcional">(opcional)</span></label>
+          <select id="p-tipo" name="tipo" class="janela__campo janela__campo--normal"></select>
+          <button type="button" class="botao-link" data-abrir-tipos>Criar ou editar tipos</button>
+        </div>
+      </div>
+      <!-- O JS coloca aqui um campo para cada item com tamanhos -->
+      <div class="janela__grade" id="p-previstos"></div>
+      <label for="p-observacao" class="janela__rotulo">Observação <span class="janela__opcional">(opcional)</span></label>
+      <input type="text" id="p-observacao" name="observacao" class="janela__campo janela__campo--normal" autocomplete="off" maxlength="300">
+      <p class="janela__erro" id="erro-pessoa" role="alert"></p>
+      <div class="janela__acoes">
+        <button type="button" class="botao botao--secundario" id="cancelar-pessoa">Cancelar</button>
+        <button type="submit" class="botao" id="salvar-pessoa">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== JANELA: ATENDER UMA PESSOA (preenchida pelo JS) ===== -->
+  <dialog class="janela" id="janela-atender" aria-labelledby="atender-nome">
+    <h2 class="janela__titulo" id="atender-nome"></h2>
+    <p class="atender__dados" id="atender-dados"></p>
+    <p class="atender__observacao" id="atender-observacao"></p>
+    <div class="atender__chegada" id="atender-chegada"></div>
+    <div id="atender-itens"></div>
+    <div id="atender-recebimento">
+      <h3 class="faixa atender__recebimento">Recebimento</h3>
+      <div class="atender__chegada" id="atender-confirmado">
+        <span class="situacao situacao--confirmou" id="atender-confirmou"></span>
+        <button type="button" class="botao-texto" id="atender-desfazer-ok" aria-label="Desfazer a confirmação do recebimento">Desfazer</button>
+      </div>
+      <p class="atender__motivo" id="atender-motivo"></p>
+      <div class="atender__botoes" id="atender-falta-confirmar">
+        <button type="button" class="botao" id="atender-confirmar">Gerar QR Code</button>
+        <button type="button" class="botao botao--secundario" id="atender-manual">Confirmar manualmente</button>
+      </div>
+    </div>
+    <p class="janela__erro" id="erro-atender" role="alert"></p>
+    <div class="janela__acoes">
+      <button type="button" class="botao" id="atender-pronto">Pronto</button>
+    </div>
+  </dialog>
+
+  <!-- ===== JANELA: A PESSOA CONFIRMA (no lugar da assinatura) ===== -->
+  <dialog class="janela" id="janela-confirmar" aria-labelledby="confirmar-nome">
+    <h2 class="janela__titulo" id="confirmar-nome"></h2>
+    <p class="janela__dica" id="confirmar-dica">O participante lê este código com a câmera do celular dele, confere os dados e toca em OK.</p>
+    <p class="atender__observacao confirmar__aviso" id="confirmar-aviso" hidden>Você ainda não marcou o que ele pegou. Marque antes, em "Abrir", para o estoque ficar certo.</p>
+    <canvas class="confirmar__qr" id="confirmar-qr" role="img" aria-label="QR Code de confirmação"></canvas>
+    <p class="confirmar__situacao" id="confirmar-situacao" role="status"></p>
+    <!-- Só na simulação: outro celular não enxerga os dados inventados -->
+    <a class="botao-link" id="confirmar-simulacao" hidden>Ver a tela que o participante vai abrir</a>
+    <div class="janela__acoes">
+      <button type="button" class="botao botao--secundario" id="confirmar-manual">Confirmar manualmente</button>
+      <button type="button" class="botao-texto" id="confirmar-outro">Gerar outro</button>
+      <button type="button" class="botao" id="confirmar-fechar">Fechar</button>
+    </div>
+  </dialog>
+
+  <!-- ===== JANELA: CONFIRMAR NA MÃO ===== -->
+  <dialog class="janela" id="janela-manual" aria-labelledby="janela-manual-titulo">
+    <form method="dialog" id="form-manual" novalidate>
+      <h2 class="janela__titulo" id="janela-manual-titulo">Confirmar manualmente</h2>
+      <p class="janela__dica">Você confirma que <strong id="manual-nome"></strong> recebeu o kit de credenciamento.</p>
+      <label for="manual-motivo" class="janela__rotulo">Motivo: por que não foi o participante?</label>
+      <input type="text" id="manual-motivo" class="janela__campo janela__campo--normal" maxlength="200" autocomplete="off" placeholder="Ex.: está sem celular">
+      <p class="janela__erro" id="erro-manual" role="alert"></p>
+      <div class="janela__acoes">
+        <button type="button" class="botao botao--secundario" id="cancelar-manual">Cancelar</button>
+        <button type="submit" class="botao" id="salvar-manual">Confirmar recebimento</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== JANELA: ITENS E ESTOQUE ===== -->
+  <dialog class="janela janela--larga" id="janela-itens" aria-labelledby="janela-itens-titulo">
+    <h2 class="janela__titulo" id="janela-itens-titulo">Itens deste evento</h2>
+    <p class="janela__dica">
+      O que a equipe entrega na chegada. O estoque baixa sozinho quando você marca o que a pessoa pegou.
+    </p>
+    <div id="itens-lista"></div>
+    <form class="grupo" id="form-item" novalidate>
+      <h3 class="grupo__titulo" id="item-titulo">Novo item</h3>
+      <div class="itens__campos">
+        <div>
+          <label for="item-nome" class="janela__rotulo">Item</label>
+          <input type="text" id="item-nome" class="janela__campo janela__campo--normal" maxlength="40" autocomplete="off" list="itens-nomes" placeholder="Ex.: Crachá">
+        </div>
+        <div>
+          <label for="item-opcao" class="janela__rotulo">Tamanho <span class="janela__opcional">(opcional)</span></label>
+          <input type="text" id="item-opcao" class="janela__campo janela__campo--normal" maxlength="20" autocomplete="off" placeholder="Ex.: M">
+        </div>
+        <div>
+          <label for="item-quantidade" class="janela__rotulo">Quantidade <span class="janela__opcional">(opcional)</span></label>
+          <input type="number" id="item-quantidade" class="janela__campo janela__campo--normal" min="0" max="1000000" step="1" inputmode="numeric" placeholder="Ex.: 200">
+        </div>
+      </div>
+      <p class="janela__dica">
+        Tem tamanhos ou cores? Adicione o mesmo item uma vez para cada um, com a quantidade de cada.
+        Sem quantidade, o site só conta quantos saíram.
+      </p>
+      <p class="janela__erro" id="erro-item" role="alert"></p>
+      <div class="janela__acoes">
+        <button type="button" class="botao botao--secundario" id="cancelar-item" hidden>Cancelar edição</button>
+        <button type="submit" class="botao" id="salvar-item">Adicionar item</button>
+      </div>
+    </form>
+    <div class="janela__acoes">
+      <button type="button" class="botao botao--secundario" id="fechar-itens">Fechar</button>
+    </div>
+  </dialog>
+  <datalist id="itens-nomes"></datalist>
+
+  <!-- ===== JANELA: IMPORTAR ===== -->
+  <dialog class="janela janela--larga" id="janela-importar" aria-labelledby="janela-importar-titulo">
+    <form method="dialog" id="form-importar">
+      <h2 class="janela__titulo" id="janela-importar-titulo">Importar pessoas</h2>
+      <p class="importar__explicacao">
+        Na planilha, <strong>cada linha é uma pessoa</strong>. Só o nome é obrigatório.
+        O site encontra as colunas pelo título, e você confere antes de importar.
+      </p>
+      <p class="janela__dica" id="importar-dica-itens"></p>
+      <p>
+        <label for="importar-arquivo" class="botao botao--secundario botao--pequeno importar__arquivo">Escolher arquivo (Excel ou CSV)</label>
+        <input type="file" id="importar-arquivo" class="visualmente-oculto" accept=".xlsx,.csv,.txt,text/csv">
+        <span id="importar-nome-arquivo"></span>
+      </p>
+      <div id="importar-escolha-aba" hidden>
+        <label for="importar-aba" class="janela__rotulo">Aba da planilha</label>
+        <select id="importar-aba" class="janela__campo janela__campo--normal"></select>
+      </div>
+      <label for="importar-texto" class="janela__rotulo importar__rotulo-colar">Ou copie do Excel e cole aqui</label>
+      <textarea id="importar-texto" class="janela__campo janela__campo--normal importar__texto"
+                rows="5" spellcheck="false" placeholder="Clique aqui e aperte Ctrl+V"></textarea>
+      <!-- De qual coluna sai cada informação (preenchido pelo JS) -->
+      <fieldset class="grupo" id="importar-colunas" hidden>
+        <legend class="grupo__titulo">Colunas da planilha</legend>
+        <div class="janela__grade" id="importar-campos"></div>
+      </fieldset>
+      <div class="importar__resultado" id="importar-resultado" aria-live="polite"></div>
+      <div class="janela__acoes">
+        <button type="button" class="botao botao--secundario" id="cancelar-importacao">Cancelar</button>
+        <button type="submit" class="botao" id="botao-confirmar-importacao" disabled>Importar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="rodape">
+    <p>&copy; <span id="ano-atual">2026</span> Constela Eventos. Todos os direitos reservados.</p>
+  </footer>
+
+</body>
+</html>

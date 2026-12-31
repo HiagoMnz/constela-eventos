@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  CONSTELA EVENTOS — Simulação
+  ------------------------------------------------------------
+  Explica e liga a simulação (js/simulacao.js): o sistema
+  inteiro com dados inventados, sem tocar no banco de verdade.
+  noindex = os buscadores não devem listar esta página.
+  ============================================================
+-->
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Simulação | Constela Eventos</title>
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/demo.js" defer></script>
+  <script src="js/simulacao.js" defer></script>
+  <script src="js/simulacao-inicio.js" defer></script>
+</head>
+<body>
+  <main class="principal">
+    <div class="conteudo simulacao">
+      <h1 class="pagina-titulo">Como criar o acesso de outra empresa</h1>
+      <p>Teste com uma empresa inventada. Nada aqui vai para o banco de verdade, e nenhum acesso real é criado.</p>
+
+      <ol class="quadro simulacao__passos">
+        <li><strong>Cadastre a empresa.</strong> Na página Agências, clique em Cadastrar. O exemplo já vem preenchido.</li>
+        <li><strong>Entre como o administrador dela.</strong> Na faixa de baixo, em "Entrar como", escolha "Criar a conta de ana@horizonte.exemplo".</li>
+        <li><strong>Veja o que ele vê.</strong> O sistema abre vazio, sem nenhum evento da Constela.</li>
+        <li><strong>Mude a cara da empresa.</strong> No menu, abra Configurações e troque as cores e o logo.</li>
+        <li><strong>Cadastre a equipe.</strong> No menu, abra Usuários e coloque o e-mail de alguém.</li>
+        <li><strong>Volte para a sua conta.</strong> Na faixa, escolha "Você (Constela Eventos)". Os seus eventos continuam lá.</li>
+      </ol>
+
+      <div class="quadro__linha">
+        <button type="button" class="botao" id="simulacao-comecar">Começar a simulação</button>
+        <button type="button" class="botao-texto" id="simulacao-continuar" hidden>Continuar de onde parei</button>
+      </div>
+      <p class="quadro__ajuda">Os dados inventados somem quando você fecha esta aba.</p>
+    </div>
+  </main>
+</body>
+</html>

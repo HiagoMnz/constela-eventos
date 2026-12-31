@@ -383,7 +383,7 @@ form.addEventListener('submit', async (e) => {
     ev.numero === dados.numero && ev !== eventoEmEdicao
   );
   if (repetido) {
-    return mostrarErro(e, `Já existe um evento ${dados.numero}E.`);
+    return mostrarErro(e, `Já existe um evento ${formatarCodigo(dados)}.`);
   }
 
   // --- Salvar no banco ---
@@ -434,6 +434,7 @@ function mostrarErro(evento, mensagem) {
    ------------------------------------------------------------ */
 async function iniciar() {
   await exigirLogin();
+  document.querySelector('#sufixo-numero').textContent = AGENCIA.sufixo_evento;
   await carregarEventos();
   atualizarFiltroCliente();
   aplicarFiltros();

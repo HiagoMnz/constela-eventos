@@ -42,7 +42,9 @@
   <script src="js/vendor/supabase.js" defer></script>
   <script src="js/config.js" defer></script>
   <script src="js/demo.js" defer></script>
+  <script src="js/simulacao.js" defer></script>
   <script src="js/sessao.js" defer></script>
+  <script src="js/agencia.js" defer></script>
   <script src="js/comum.js" defer></script>
   <script src="js/usuarios.js" defer></script>
 </head>
@@ -61,12 +63,12 @@
 
       <nav id="menu-navegacao" class="menu" aria-label="Navegação rápida">
         <ul class="menu__lista">
-          <li><a href="index.html" class="menu__link">Página inicial</a></li>
+          <li><a href="painel.html" class="menu__link">Página inicial</a></li>
           <li><a href="pastas.html" class="menu__link">Eventos</a></li>
         </ul>
       </nav>
 
-      <a href="index.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
+      <a href="painel.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
         <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
         <span class="marca__textos" aria-hidden="true">
           <span class="marca__nome">Constela</span>
@@ -88,7 +90,7 @@
 
       <nav class="trilha" aria-label="Você está em">
         <ol>
-          <li><a href="index.html">Página inicial</a></li>
+          <li><a href="painel.html">Página inicial</a></li>
           <li aria-current="page">Usuários</li>
         </ol>
       </nav>
@@ -96,7 +98,7 @@
       <div class="pagina-topo">
         <div>
           <h1 class="pagina-titulo">Usuários</h1>
-          <h2 class="pagina-subtitulo">Aprove cadastros e defina quem é administrador ou agente</h2>
+          <h2 class="pagina-subtitulo">Cadastre a equipe e defina quem é administrador ou agente</h2>
         </div>
       </div>
 
@@ -131,6 +133,34 @@
       </div>
 
       <p class="aviso-vazio" id="sem-usuarios" hidden>Nenhum usuário nesta situação.</p>
+
+      <!--
+        CONVITES: o admin cadastra o e-mail ANTES, e a conta criada
+        com esse e-mail já cai na agência certa. O quadro só aparece
+        se o banco já tiver a separação por agências.
+      -->
+      <section class="quadro" id="quadro-convites" aria-labelledby="convites-titulo" hidden>
+        <h3 class="quadro__titulo" id="convites-titulo">Cadastrar alguém da equipe</h3>
+        <form id="form-convite" novalidate>
+          <div class="quadro__linha">
+            <div>
+              <label for="convite-email" class="janela__rotulo">E-mail</label>
+              <input type="email" id="convite-email" class="janela__campo janela__campo--normal" maxlength="120" autocomplete="off">
+            </div>
+            <div>
+              <label for="convite-papel" class="janela__rotulo">Permissão</label>
+              <select id="convite-papel" class="janela__campo janela__campo--normal">
+                <option value="agente">Agente</option>
+                <option value="admin">Administrador</option>
+              </select>
+            </div>
+            <button type="submit" class="botao">Cadastrar</button>
+          </div>
+          <p class="janela__erro" id="erro-convite" aria-live="polite"></p>
+        </form>
+        <p class="quadro__ajuda">O sistema não envia o convite: avise a pessoa para criar a conta com esse mesmo e-mail.</p>
+        <ul class="convites__lista" id="lista-convites" aria-label="E-mails que ainda não criaram a conta"></ul>
+      </section>
 
       <!-- Explicação das permissões (para quem administra) -->
       <dl class="usuarios__legenda">

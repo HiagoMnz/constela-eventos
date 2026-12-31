@@ -9,11 +9,11 @@
 
   O que dá para fazer aqui:
     1. Ver quem chega e quem sai, com voo, hotel e transfer
+       (na aba Geral, a chegada e a saída na mesma linha)
     2. Filtrar, classificar e separar a lista
     3. Adicionar, editar e excluir passageiros
-    4. Importar a planilha da malha em Excel
-    5. Ver a "Prévia" e baixar o PDF da lista filtrada
-    6. Criar os tipos e grupos de participantes do evento
+    4. Ver a "Prévia" e baixar o PDF ou o Excel da lista filtrada
+    5. Criar os tipos e grupos de participantes do evento
   ============================================================
 -->
 <html lang="pt-br">
@@ -35,24 +35,27 @@
   <script src="js/vendor/supabase.js" defer></script>
   <script src="js/config.js" defer></script>
   <script src="js/demo.js" defer></script>
+  <script src="js/simulacao.js" defer></script>
   <script src="js/sessao.js" defer></script>
+  <script src="js/agencia.js" defer></script>
   <script src="js/comum.js" defer></script>
   <script src="js/dados.js" defer></script>
-  <script src="js/vendor/jszip.min.js" defer></script>
   <script src="js/vendor/jspdf.umd.min.js" defer></script>
   <script src="js/vendor/jspdf.plugin.autotable.min.js" defer></script>
   <script src="js/pdf-comum.js" defer></script>
+  <script src="js/malha-geral.js" defer></script>
   <script src="js/malha.js" defer></script>
   <script src="js/malha-opcoes.js" defer></script>
   <script src="js/malha-lancar.js" defer></script>
-  <script src="js/malha-importar.js" defer></script>
   <script src="js/malha-previa.js" defer></script>
   <script src="js/malha-pdf.js" defer></script>
+  <script src="js/excel-comum.js" defer></script>
+  <script src="js/malha-excel.js" defer></script>
 </head>
 <!-- pagina-protegida: o conteúdo só aparece depois do login (sessao.js) -->
 <body class="pagina-protegida">
 
-  <!-- HEADER: igual ao das outras páginas (comentários no index.html) -->
+  <!-- HEADER: igual ao das outras páginas (comentários no painel.html) -->
   <header class="cabecalho">
     <div class="cabecalho__esquerda">
       <button class="menu-botao" type="button"
@@ -66,12 +69,12 @@
 
       <nav id="menu-navegacao" class="menu" aria-label="Navegação rápida">
         <ul class="menu__lista">
-          <li><a href="index.html" class="menu__link">Página inicial</a></li>
+          <li><a href="painel.html" class="menu__link">Página inicial</a></li>
           <li><a href="pastas.html" class="menu__link">Eventos</a></li>
         </ul>
       </nav>
 
-      <a href="index.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
+      <a href="painel.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
         <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
         <span class="marca__textos" aria-hidden="true">
           <span class="marca__nome">Constela</span>
@@ -95,7 +98,7 @@
       <!-- Trilha: Página inicial › Pastas › 0190E › Malha Aérea -->
       <nav class="trilha" aria-label="Você está em">
         <ol>
-          <li><a href="index.html">Página inicial</a></li>
+          <li><a href="painel.html">Página inicial</a></li>
           <li><a href="pastas.html">Pastas dos eventos</a></li>
           <li><a href="pastas.html" id="trilha-evento">Evento</a></li>
           <li aria-current="page">Malha Aérea</li>
@@ -124,12 +127,6 @@
           </dl>
         </div>
         <div class="rooming-topo__acoes">
-          <button type="button" class="botao botao--secundario" id="botao-importar">
-            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-              <path d="M19 13v6H5v-6H3v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6h-2zm-8-9.17V15h2V3.83l3.59 3.58L18 6l-6-6-6 6 1.41 1.41L11 3.83z"/>
-            </svg>
-            Importar planilha
-          </button>
           <button type="button" class="botao botao--secundario" data-abrir-opcoes>
             <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
               <path d="M17.63 5.84C17.27 5.33 16.67 5 16 5L5 5.01C3.9 5.01 3 5.9 3 7v10c0 1.1.9 1.99 2 1.99L16 19c.67 0 1.27-.33 1.63-.84L22 12l-4.37-6.16z"/>
@@ -148,6 +145,12 @@
             </svg>
             Baixar PDF
           </button>
+          <button type="button" class="botao botao--secundario" id="botao-excel" disabled>
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+            </svg>
+            Baixar Excel
+          </button>
           <button type="button" class="botao" id="botao-adicionar">
             <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
               <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
@@ -159,7 +162,7 @@
 
       <!-- ===== LISTA DE PASSAGEIROS ===== -->
       <section id="secao-malha" aria-label="Passageiros">
-        <!-- Chegadas | Saídas: dois rádios com cara de botão -->
+        <!-- Chegadas | Saídas | Geral: três rádios com cara de botão -->
         <div class="malha-barra">
           <fieldset class="alternador" id="sentidos">
             <legend class="visualmente-oculto">Mostrar</legend>
@@ -170,6 +173,10 @@
             <label class="alternador__opcao">
               <input type="radio" name="sentido-lista" value="out">
               <span>Saídas</span>
+            </label>
+            <label class="alternador__opcao">
+              <input type="radio" name="sentido-lista" value="geral">
+              <span>Geral</span>
             </label>
           </fieldset>
           <div class="busca">
@@ -313,6 +320,7 @@
       <div id="previa-conteudo"></div>
       <div class="janela__acoes">
         <button type="submit" value="fechar" class="botao botao--secundario">Fechar</button>
+        <button type="button" class="botao botao--secundario" id="previa-excel">Baixar Excel</button>
         <button type="button" class="botao" id="previa-exportar">Baixar PDF</button>
       </div>
     </form>
@@ -539,31 +547,6 @@
       <div class="janela__acoes">
         <button type="button" class="botao botao--secundario" id="botao-cancelar">Cancelar</button>
         <button type="submit" class="botao" id="botao-salvar">Salvar</button>
-      </div>
-    </form>
-  </dialog>
-
-
-  <!-- ==========================================================
-       JANELA 3 — IMPORTAR PLANILHA (malha-importar.js)
-       ========================================================== -->
-  <dialog class="janela janela--larga" id="janela-importar" aria-labelledby="janela-importar-titulo">
-    <form method="dialog" id="form-importar">
-      <h2 class="janela__titulo" id="janela-importar-titulo">Importar planilha da malha</h2>
-      <p class="importar__explicacao">
-        Escolha a planilha da Malha Aérea em Excel (.xlsx), com as abas
-        <strong>IN</strong> e <strong>OUT</strong> de cada aeroporto. Pode importar uma
-        versão nova por cima: quem já está na malha é atualizado, e ninguém é duplicado.
-      </p>
-      <label for="importar-arquivo" class="janela__rotulo">Planilha</label>
-      <input type="file" id="importar-arquivo" accept=".xlsx">
-
-      <!-- O que será adicionado e atualizado, antes de gravar -->
-      <div class="importar__resultado" id="importar-resultado" aria-live="polite"></div>
-
-      <div class="janela__acoes">
-        <button type="button" class="botao botao--secundario" id="botao-cancelar-importacao">Cancelar</button>
-        <button type="submit" class="botao" id="botao-confirmar-importacao" disabled>Importar</button>
       </div>
     </form>
   </dialog>

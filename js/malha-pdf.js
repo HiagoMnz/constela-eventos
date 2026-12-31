@@ -12,6 +12,12 @@ const LARGURAS_PDF = {
   cidade: 20, aeroporto: 19, quando: 23, transfer: 17,
 };
 
+// Aba Geral: mais colunas, cada uma mais estreita
+const LARGURAS_PDF_GERAL = {
+  nome: 38, grupo: 14, tipo: 22, hotel: 30, trechoIn: 20, vooIn: 22, quandoIn: 20,
+  trechoOut: 20, vooOut: 22, quandoOut: 20, transfer: 17,
+};
+
 // Escreve "RÓTULO  valor" e devolve quantos mm de altura ocupou
 function escreverInformacaoPdf(doc, rotulo, valor, x, y, largura, maximoDeLinhas) {
   doc.setFont('helvetica', 'bold');
@@ -26,22 +32,29 @@ function escreverInformacaoPdf(doc, rotulo, valor, x, y, largura, maximoDeLinhas
   return 5.5 + (linhas.length - 1) * 4;
 }
 
-// Dados do evento e da lista (só na 1ª página). Devolve onde a tabela começa
-function desenharInformacoesDaMalha(doc, conteudo) {
-  const colunas = [
+// Os textos do topo (o Excel usa os mesmos)
+function informacoesDaMalha(conteudo) {
+  return [
     [['Cliente', evento.cliente], ['Evento', evento.nome], ['Data do evento', formatarData(evento.data)]],
     [['Passageiros', conteudo.total], ['Separado por', conteudo.separadoPor || 'Lista única'],
       ['Em ordem de', conteudo.ordenadoPor]],
   ];
-  colunas.forEach((linhas, c) => linhas.forEach(([rotulo, valor], l) => {
+}
+
+function textoDosFiltros({ filtros }) {
+  return filtros.map(({ rotulo, valor }) => `${rotulo}: ${valor}`).join(' · ') || 'Nenhum (lista completa)';
+}
+
+// Dados do evento e da lista (só na 1ª página). Devolve onde a tabela começa
+function desenharInformacoesDaMalha(doc, conteudo) {
+  informacoesDaMalha(conteudo).forEach((linhas, c) => linhas.forEach(([rotulo, valor], l) => {
     escreverInformacaoPdf(doc, rotulo, valor, MARGEM_PDF + c * 140, 31 + l * 5.5, 105, 1);
   }));
 
   // Estes podem ser compridos: usam a folha toda e quantas linhas precisarem
   let y = 47.5;
   const larguraToda = 297 - 2 * MARGEM_PDF - 29;
-  const filtros = conteudo.filtros.map(({ rotulo, valor }) => `${rotulo}: ${valor}`).join(' · ');
-  y += escreverInformacaoPdf(doc, 'Filtros', filtros || 'Nenhum (lista completa)', MARGEM_PDF, y, larguraToda);
+  y += escreverInformacaoPdf(doc, 'Filtros', textoDosFiltros(conteudo), MARGEM_PDF, y, larguraToda);
   y += escreverInformacaoPdf(doc, 'Por hotel', conteudo.porHotel, MARGEM_PDF, y, larguraToda);
 
   doc.setDrawColor(...PDF_CORES.estrela);
@@ -58,11 +71,13 @@ function gerarPdfMalha() {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
   const colunas = conteudo.colunas.length;
   const larguras = {};
+  const geral = conteudo.colunas.some(({ chave }) => chave === 'quandoIn');
+  const medidas = geral ? LARGURAS_PDF_GERAL : LARGURAS_PDF;
   conteudo.colunas.forEach(({ chave }, i) => {
-    if (LARGURAS_PDF[chave]) larguras[i] = { cellWidth: LARGURAS_PDF[chave] };
+    if (medidas[chave]) larguras[i] = { cellWidth: medidas[chave] };
   });
   // Na saída há a coluna do transfer: o nome cede um pouco de espaço
-  if (conteudo.colunas.some(({ chave }) => chave === 'transfer')) larguras[0] = { cellWidth: 54 };
+  if (!geral && conteudo.colunas.some(({ chave }) => chave === 'transfer')) larguras[0] = { cellWidth: 54 };
 
   let y = desenharInformacoesDaMalha(doc, conteudo);
 
@@ -91,7 +106,7 @@ function gerarPdfMalha() {
       head: cabecalho,
       body: bloco.linhas.map((celulas) => celulas.map(({ texto, alerta }) => (
         alerta ? { content: texto, styles: { textColor: PDF_CORES.alerta } } : texto))),
-      styles: { font: 'helvetica', fontSize: 8, cellPadding: 1.4, textColor: PDF_CORES.noite,
+      styles: { font: 'helvetica', fontSize: geral ? 7.5 : 8, cellPadding: 1.4, textColor: PDF_CORES.noite,
         lineColor: PDF_CORES.borda, lineWidth: 0.2, valign: 'middle', overflow: 'linebreak' },
       headStyles: { fillColor: PDF_CORES.noite, textColor: PDF_CORES.linho, fontStyle: 'bold' },
       alternateRowStyles: { fillColor: PDF_CORES.zebra },
@@ -107,13 +122,15 @@ function gerarPdfMalha() {
     desenharCabecalhoPdf(doc, `Malha Aérea · ${conteudo.rotulo}`, `Evento ${formatarCodigo(evento)}`);
   }
   desenharRodapesPdf(doc);
+  doc.save(`${nomeDoArquivoMalha(conteudo)}.pdf`);
+}
 
-  // Os filtros vão no nome: um PDF por hotel não fica com nome igual ao outro
+// Os filtros vão no nome: um arquivo por hotel não fica com nome igual ao outro
+function nomeDoArquivoMalha(conteudo) {
   const partes = ['MALHA AÉREA', conteudo.rotulo, formatarCodigo(evento), evento.cliente, evento.nome,
     ...conteudo.filtros.map(({ valor }) => valor)];
-  const nome = partes.filter(Boolean).join(' - ')
+  return partes.filter(Boolean).join(' - ')
     .replace(/\//g, '-').replace(/[\\:*?"<>|]/g, '').slice(0, 150).trim();
-  doc.save(`${nome}.pdf`);
 }
 
 document.querySelectorAll('#botao-exportar, #previa-exportar').forEach((botao) => {

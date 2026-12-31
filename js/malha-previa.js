@@ -1,11 +1,11 @@
 /* ============================================================
    CONSTELA EVENTOS — Prévia da Malha Aérea
    ------------------------------------------------------------
-   A prévia e o PDF mostram EXATAMENTE a lista da tela: mesmo
-   sentido (chegadas ou saídas), busca, filtros, classificação
-   e "Separar por". Os textos dos dois saem da mesma função,
+   A prévia, o PDF e o Excel mostram EXATAMENTE a lista da tela: mesmo
+   sentido (chegadas, saídas ou geral), busca, filtros, classificação
+   e "Separar por". Os textos dos três saem da mesma função,
    montarConteudoDaMalha(), então nunca ficam diferentes.
-   O desenho do PDF fica em malha-pdf.js.
+   O PDF fica em malha-pdf.js e o Excel em malha-excel.js.
    ============================================================ */
 const janelaPrevia = document.querySelector('#janela-previa');
 const conteudoPrevia = document.querySelector('#previa-conteudo');
@@ -17,6 +17,7 @@ const conteudoPrevia = document.querySelector('#previa-conteudo');
 
 // O texto de uma célula. alerta = informação que ainda falta
 function textoDaCelula(p, chave) {
+  if (p.geral && COLUNAS_GERAL.find((c) => c.chave === chave).voo) return textoDoVooGeral(p, chave);
   if (chave === 'hotel') {
     const { nome } = hotelDoPassageiro(p);
     return { texto: nome || 'A confirmar', alerta: !nome };
@@ -68,6 +69,7 @@ function montarConteudoDaMalha() {
     blocos: grupos.filter((itens) => itens.length > 0).map((itens) => ({
       titulo: separacao ? `${separacao.titulo(itens[0])} · ${plural(itens.length, 'pax', 'pax')}` : '',
       hoteis: separacao && separacao !== SEPARACOES.hotel ? totaisPorHotel(itens) : '',
+      passageiros: itens,          // o Excel precisa das datas originais
       linhas: itens.map((p) => colunas.map((c) => textoDaCelula(p, c.chave))),
     })),
   };
@@ -104,7 +106,7 @@ function criarTabelaDaPrevia({ colunas, blocos }) {
       const linha = criar('tr');
       celulas.forEach(({ texto, alerta }, i) => {
         // Voo e horário não quebram em duas linhas
-        const fixo = ['voo', 'quando'].includes(colunas[i].chave) ? 'tabela-malha__fixo' : '';
+        const fixo = /^(voo|quando)/.test(colunas[i].chave) ? 'tabela-malha__fixo' : '';
         linha.appendChild(criar('td', `${fixo} ${alerta ? 'texto-alerta' : ''}`.trim(), texto));
       });
       corpo.appendChild(linha);
@@ -137,6 +139,7 @@ function mostrarPrevia() {
     ? criarTabelaDaPrevia(conteudo)
     : criar('p', 'aviso-vazio', 'Nenhum passageiro com esses filtros.'));
   document.querySelector('#previa-exportar').disabled = conteudo.total === 0;
+  document.querySelector('#previa-excel').disabled = conteudo.total === 0;
 }
 
 document.querySelector('#botao-previa').addEventListener('click', () => {

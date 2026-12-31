@@ -2,15 +2,16 @@
    CONSTELA EVENTOS — Rooming List (página rooming.html)
    ------------------------------------------------------------
    1. Qual rooming abrir? (lê o endereço)
-   2. Tipos de quarto (Single, Duplo, Triplo, Quádruplo)
+   2. Camas
    3. Os dados da rooming: carregar e salvar
-   4. CÁLCULOS: diárias, idade/CHD, valores e taxas
+   4. (os CÁLCULOS ficam no rooming-calculos.js)
    5. Topo da página (resumo)
    6. Lista de quartos (cartões)
    7. Janela "Dados do hotel"
    8. Janela "Adicionar/Editar quarto"
    9. Prévia
-  10. Exportar (o PDF em si fica em rooming-pdf.js)
+  10. Exportar (o PDF fica em rooming-pdf.js e o Excel em
+      rooming-excel.js)
   11. Início
 
    COMO OS DADOS FICAM GUARDADOS (um objeto por rooming):
@@ -20,6 +21,8 @@
      checkin: '2027-02-23',          // datas PADRÃO
      checkout: '2027-02-26',
      idadeChd: 6,                    // menores de 6 = isentos
+     comissao: 10,                   // % que o hotel paga à agência
+                                     // (0 = net; null = não definido)
      taxas: [ { nome: 'ISS', valor: 5, tipo: '%' } ],
      categorias: [
        { id: 'abc', nome: 'Standard',
@@ -31,7 +34,9 @@
          camas: '01 cama de casal',  // disposição das camas
          checkin: '', checkout: '',  // vazio = usa a data PADRÃO
          observacao: '',
-         hospedes: [ { nome, cpf, nascimento, email, telefone }, ... ] }
+         hospedes: [ { nome, cpf, nascimento, email, telefone }, ... ],
+         terceiros: [ ... ] }        // quem paga no lugar do cliente
+                                     // (formato no rooming-terceiros.js)
      ]
    }
    ============================================================ */
@@ -51,21 +56,9 @@ let servico = null;    // o cartão desta rooming: { id, tipo, nome }
 
 
 /* ------------------------------------------------------------
-   2. TIPOS DE QUARTO (OCUPAÇÃO)
-   "vagas" = quantas pessoas cabem. A posição na lista
-   também importa: OCUPACOES[0] tem 1 vaga, [1] tem 2...
+   2. CAMAS
+   (Single, Duplo, Triplo e Quádruplo ficam no rooming-calculos.js)
    ------------------------------------------------------------ */
-const OCUPACOES = [
-  { chave: 'single',    rotulo: 'Single',    sigla: 'SGL', vagas: 1 },
-  { chave: 'duplo',     rotulo: 'Duplo',     sigla: 'DBL', vagas: 2 },
-  { chave: 'triplo',    rotulo: 'Triplo',    sigla: 'TPL', vagas: 3 },
-  { chave: 'quadruplo', rotulo: 'Quádruplo', sigla: 'QPL', vagas: 4 },
-];
-
-function buscarOcupacao(chave) {
-  return OCUPACOES.find((o) => o.chave === chave);
-}
-
 /*
   DISPOSIÇÃO DAS CAMAS
   As opções da lista "Disposição das camas" de cada quarto.
@@ -103,13 +96,14 @@ function criarRoomingNova() {
     checkin: evento ? evento.data || '' : '',   // sugere a data do evento
     checkout: '',
     idadeChd: null,
+    comissao: null,
     taxas: [],
     categorias: [{ id: novoId(), nome: 'Standard', precos: precosVazios() }],
     quartos: [],
   };
 }
 
-let rooming = null;    // os dados da rooming (formato no topo do arquivo)
+// "rooming" (os dados, no formato do topo) é criada no rooming-calculos.js
 
 /*
   DUAS PESSOAS NA MESMA ROOMING
@@ -213,184 +207,10 @@ window.addEventListener('beforeunload', (e) => {
 
 /* ------------------------------------------------------------
    4. CÁLCULOS
-   Todas as contas ficam aqui, em funções pequenas. A tela,
-   a prévia e o PDF usam AS MESMAS funções: assim os valores
-   nunca ficam diferentes entre um e outro.
-   (contarDiarias e paraData ficam no dados.js.)
+   As contas do quarto, das taxas e dos totais ficam no
+   rooming-calculos.js, porque a Estrutura e o resumo do evento
+   também usam. A máscara do CPF fica no planilha-comum.js.
    ------------------------------------------------------------ */
-/*
-  Idade de alguém NUMA data (a do check-in).
-  Conta os anos e tira 1 se o aniversário daquele ano
-  ainda não chegou.
-*/
-function calcularIdade(nascimento, naData) {
-  const nasc = paraData(nascimento);
-  const ref = naData ? paraData(naData) : new Date();
-  let idade = ref.getFullYear() - nasc.getFullYear();
-  const aindaNaoFezAniversario =
-    ref.getMonth() < nasc.getMonth() ||
-    (ref.getMonth() === nasc.getMonth() && ref.getDate() < nasc.getDate());
-  if (aindaNaoFezAniversario) idade--;
-  return idade;
-}
-
-/*
-  O hóspede é CHD isento? Só se:
-    - a rooming tem "idade CHD" definida
-    - o hóspede tem data de nascimento
-    - ele é MAIS NOVO que essa idade no check-in
-*/
-function ehChdIsento(hospede, checkin) {
-  if (rooming.idadeChd === null || rooming.idadeChd === undefined) return false;
-  if (!hospede.nascimento) return false;
-  return calcularIdade(hospede.nascimento, checkin) < rooming.idadeChd;
-}
-
-/*
-  Datas que VALEM para o quarto: as dele, ou as padrão.
-  O operador || significa "se o da esquerda estiver vazio,
-  use o da direita".
-*/
-function datasDoQuarto(quarto) {
-  return {
-    checkin: quarto.checkin || rooming.checkin,
-    checkout: quarto.checkout || rooming.checkout,
-  };
-}
-
-/*
-  Aplica as taxas sobre um valor sem taxas.
-  Taxa em %      → valor × porcentagem ÷ 100
-  Taxa em R$     → valor fixo × número de diárias
-*/
-function calcularTaxas(semTaxas, diarias) {
-  return rooming.taxas.map((taxa) => ({
-    nome: taxa.nome,
-    valor: taxa.tipo === '%' ? semTaxas * taxa.valor / 100 : taxa.valor * diarias,
-  }));
-}
-
-/*
-  O CÁLCULO DE UM QUARTO. Devolve tudo o que a tela precisa.
-
-  Regra do CHD: o hóspede isento NÃO conta na ocupação
-  cobrada. Ex.: Triplo com 2 adultos + 1 criança isenta é
-  cobrado com a tarifa de Duplo. (Nunca menos que Single.)
-*/
-function calcularQuarto(quarto) {
-  const categoria = rooming.categorias.find((c) => c.id === quarto.categoriaId);
-  const ocupacao = buscarOcupacao(quarto.tipo);
-  const { checkin, checkout } = datasDoQuarto(quarto);
-  const diarias = contarDiarias(checkin, checkout);
-
-  const preenchidos = quarto.hospedes.filter((h) => h.nome.trim() !== '');
-  const isentos = preenchidos.filter((h) => ehChdIsento(h, checkin)).length;
-
-  const vagasCobradas = Math.max(1, ocupacao.vagas - isentos);
-  const ocupacaoCobrada = OCUPACOES[vagasCobradas - 1];
-  const precos = categoria ? categoria.precos[ocupacaoCobrada.chave] : null;
-
-  // Monta os valores de UM lado (cliente ou fornecedor)
-  function valores(tarifa) {
-    if (tarifa === null || tarifa === undefined) return null;   // sem tarifa cadastrada
-    const semTaxas = tarifa * diarias;
-    const taxas = calcularTaxas(semTaxas, diarias);
-    // reduce soma todos os itens: começa em 0 e vai acumulando
-    const comTaxas = semTaxas + taxas.reduce((soma, t) => soma + t.valor, 0);
-    return { tarifa, semTaxas, taxas, comTaxas };
-  }
-
-  return {
-    categoria,
-    ocupacao,
-    ocupacaoCobrada,
-    isentos,
-    hospedes: preenchidos.length,
-    checkin,
-    checkout,
-    diarias,
-    cliente: valores(precos ? precos.cliente : null),
-    fornecedor: valores(precos ? precos.fornecedor : null),
-  };
-}
-
-/*
-  Totais da rooming inteira para um lado ('cliente' ou
-  'fornecedor'). As taxas são somadas uma a uma (pela
-  posição), para o rodapé mostrar "ISS: R$ X".
-*/
-function calcularTotais(lado) {
-  const totais = {
-    semTaxas: 0,
-    comTaxas: 0,
-    taxas: rooming.taxas.map((t) => ({ nome: t.nome, rotulo: rotuloDaTaxa(t), valor: 0 })),
-    semTarifa: 0,    // quantos quartos estão sem tarifa
-  };
-
-  rooming.quartos.forEach((quarto) => {
-    const valores = calcularQuarto(quarto)[lado];
-    if (!valores) {
-      totais.semTarifa++;
-      return;      // "return" dentro do forEach = pula para o próximo
-    }
-    totais.semTaxas += valores.semTaxas;
-    totais.comTaxas += valores.comTaxas;
-    valores.taxas.forEach((t, i) => { totais.taxas[i].valor += t.valor; });
-  });
-
-  return totais;
-}
-
-// "ISS (5%)" ou "Taxa turismo (R$ 8,00/diária)"
-function rotuloDaTaxa(taxa) {
-  const valor = taxa.tipo === '%'
-    ? `${String(taxa.valor).replace('.', ',')}%`
-    : `${formatarMoeda(taxa.valor)}/diária`;
-  return `${taxa.nome} (${valor})`;
-}
-
-// Contagens para os resumos: quartos por tipo, hóspedes, CHD
-function contarResumo() {
-  const porTipo = {};
-  OCUPACOES.forEach((o) => { porTipo[o.chave] = 0; });
-
-  let hospedes = 0;
-  let isentos = 0;
-  rooming.quartos.forEach((quarto) => {
-    porTipo[quarto.tipo]++;
-    const calculo = calcularQuarto(quarto);
-    hospedes += calculo.hospedes;
-    isentos += calculo.isentos;
-  });
-
-  return { quartos: rooming.quartos.length, porTipo, hospedes, isentos };
-}
-
-// "3 Single · 5 Duplo" (só os tipos que existem)
-function textoPorTipo(porTipo) {
-  return OCUPACOES
-    .filter((o) => porTipo[o.chave] > 0)
-    .map((o) => `${porTipo[o.chave]} ${o.rotulo}`)
-    .join(' · ');
-}
-
-// Número do quarto com 2 dígitos: 1 → "01"
-function numeroDoQuarto(indice) {
-  return String(indice + 1).padStart(2, '0');
-}
-
-/*
-  CPF: deixa só os números e coloca a máscara 000.000.000-00
-  aos poucos, conforme a pessoa digita.
-  slice(início, fim) recorta um pedaço do texto.
-*/
-function formatarCpf(texto) {
-  const n = String(texto ?? '').replace(/\D/g, '').slice(0, 11);
-  if (n.length <= 3) return n;
-  if (n.length <= 6) return `${n.slice(0, 3)}.${n.slice(3)}`;
-  if (n.length <= 9) return `${n.slice(0, 3)}.${n.slice(3, 6)}.${n.slice(6)}`;
-  return `${n.slice(0, 3)}.${n.slice(3, 6)}.${n.slice(6, 9)}-${n.slice(9)}`;
-}
 
 
 /* ------------------------------------------------------------
@@ -427,6 +247,8 @@ function mostrarTopo() {
   document.querySelector('#rl-chd').textContent = rooming.idadeChd !== null
     ? `Isento abaixo de ${rooming.idadeChd} anos${resumo.isentos ? ` · ${resumo.isentos} isento(s)` : ''}`
     : 'Não definido';
+
+  document.querySelector('#rl-comissao').textContent = textoDaComissao();
 
   document.querySelector('#rl-resumo-tipos').textContent = textoPorTipo(resumo.porTipo);
 }
@@ -522,6 +344,17 @@ function criarCartaoQuarto(quarto, indice) {
 
   if (quarto.observacao) item.appendChild(criar('p', 'quarto__obs', quarto.observacao));
 
+  // --- Pagamentos de terceiros ---
+  if (calculo.terceiros.length > 0) {
+    const lista = criar('ul', 'quarto__terceiros');
+    calculo.terceiros.forEach((t) => {
+      const linha = criar('li', '', textoDoTerceiro(t));
+      if (t.problema) linha.appendChild(criar('span', 'texto-alerta quarto__terceiro-alerta', t.problema));
+      lista.appendChild(linha);
+    });
+    item.appendChild(lista);
+  }
+
   // --- Valores ---
   const valores = criar('div', 'quarto__valores');
   if (!calculo.cliente && !calculo.fornecedor) {
@@ -535,6 +368,12 @@ function criarCartaoQuarto(quarto, indice) {
       linha.appendChild(criar('strong', '', v ? formatarMoeda(v.comTaxas) : '—'));
       valores.appendChild(linha);
     });
+    if (calculo.terceiros.length > 0) {
+      const linha = criar('span', 'quarto__valor');
+      const soma = calculo.terceiros.reduce((total, t) => total + (t.valores ? t.valores.comTaxas : 0), 0);
+      linha.append(criar('span', 'quarto__valor-rotulo', 'Terceiros'), criar('strong', '', formatarMoeda(soma)));
+      valores.children[0].after(linha);     // entre Cliente e Fornecedor
+    }
   }
   item.appendChild(valores);
 
@@ -572,12 +411,38 @@ function lerNumero(campo) {
   return campo.value.trim() === '' ? null : Number(campo.value);
 }
 
+// Net ou comissionada? A porcentagem só aparece na comissionada
+const campoComissao = document.querySelector('#cfg-comissao');
+
+function tarifaEscolhida() {
+  return formConfig.querySelector('input[name="tarifa"]:checked')?.value || '';
+}
+
+function mostrarCampoComissao() {
+  document.querySelector('#cfg-comissao-caixa').hidden = tarifaEscolhida() !== 'comissionada';
+}
+
+formConfig.querySelectorAll('input[name="tarifa"]').forEach((bolinha) => {
+  bolinha.addEventListener('change', () => {
+    mostrarCampoComissao();
+    if (tarifaEscolhida() === 'comissionada') campoComissao.focus();
+  });
+});
+
 function abrirConfig() {
   document.querySelector('#cfg-hotel').value = rooming.hotel;
   document.querySelector('#cfg-quantidade').value = rooming.quantidade ?? '';
   document.querySelector('#cfg-checkin').value = rooming.checkin;
   document.querySelector('#cfg-checkout').value = rooming.checkout;
   document.querySelector('#cfg-chd').value = rooming.idadeChd ?? '';
+
+  // Roomings salvas antes não têm este campo: nenhuma bolinha marcada
+  const { comissao = null } = rooming;
+  formConfig.querySelectorAll('input[name="tarifa"]').forEach((bolinha) => {
+    bolinha.checked = comissao !== null && bolinha.value === (comissao > 0 ? 'comissionada' : 'net');
+  });
+  campoComissao.value = comissao || '';
+  mostrarCampoComissao();
 
   listaTaxas.innerHTML = '';
   rooming.taxas.forEach((taxa) => listaTaxas.appendChild(criarLinhaTaxa(taxa)));
@@ -711,8 +576,9 @@ document.querySelector('#cfg-add-categoria').addEventListener('click', () => {
   então troca os dados da rooming. Se algo estiver errado,
   mostra a mensagem e a janela continua aberta.
 */
+document.querySelector('#cancelar-config').addEventListener('click', () => janelaConfig.close());
+
 formConfig.addEventListener('submit', (e) => {
-  if (e.submitter && e.submitter.value === 'cancelar') return;
 
   // Função de erro: mostra a mensagem e impede o fechamento
   function erro(mensagem) {
@@ -736,6 +602,16 @@ formConfig.addEventListener('submit', (e) => {
   }
   if (idadeChd !== null && (idadeChd < 0 || idadeChd > 17 || !Number.isInteger(idadeChd))) {
     return erro('A idade CHD deve ser um número inteiro entre 0 e 17.');
+  }
+
+  // --- Tarifa net ou comissionada ---
+  const tarifa = tarifaEscolhida();
+  let comissao = tarifa === 'net' ? 0 : null;
+  if (tarifa === 'comissionada') {
+    comissao = lerNumero(campoComissao);
+    if (comissao === null || !(comissao > 0 && comissao <= 100)) {
+      return erro('Digite a porcentagem da comissão, maior que 0 e até 100.');
+    }
   }
 
   // --- Taxas ---
@@ -771,7 +647,7 @@ formConfig.addEventListener('submit', (e) => {
 
   // Tudo certo: guarda ("..." copia os campos; os novos entram por cima)
   aplicarEdicao(roomingAoAbrir,
-    { ...roomingAoAbrir, hotel, quantidade, checkin, checkout, idadeChd, taxas, categorias });
+    { ...roomingAoAbrir, hotel, quantidade, checkin, checkout, idadeChd, comissao, taxas, categorias });
 });
 
 document.querySelector('#botao-configurar').addEventListener('click', abrirConfig);
@@ -869,6 +745,8 @@ function abrirJanelaQuarto(quarto = null) {
 
   areaVagas.innerHTML = '';
   mostrarVagas();
+  // quartos antigos não têm "terceiros" → lista vazia
+  mostrarTerceirosNaJanela(quarto ? quarto.terceiros || [] : []);
   atualizarResumoQuarto();
   erroQuarto.textContent = '';
   roomingAoAbrir = copiar(rooming);
@@ -979,6 +857,7 @@ function lerQuartoDoFormulario() {
     hospedes: Array.from({ length: vagas }, (_, i) => rascunhoHospedes[i] || {
       nome: '', cpf: '', nascimento: '', email: '', telefone: '',
     }),
+    terceiros: lerTerceiros(),
   };
 }
 
@@ -989,12 +868,14 @@ function lerQuartoDoFormulario() {
 function atualizarResumoQuarto() {
   const resumo = document.querySelector('#quarto-tarifa');
   const textoDiarias = document.querySelector('#quarto-diarias');
+  guardarRascunho();
+  atualizarPagadores();
   const quarto = lerQuartoDoFormulario();
 
   // Etiqueta CHD em cada vaga
   areaVagas.querySelectorAll('.vaga').forEach((vaga, i) => {
     const hospede = quarto.hospedes[i];
-    const isento = hospede.nome !== '' && ehChdIsento(hospede, campoCheckin.value);
+    const isento = Boolean(hospede) && hospede.nome !== '' && ehChdIsento(hospede, campoCheckin.value);
     vaga.querySelector('.vaga__chd').hidden = !isento;
   });
 
@@ -1004,9 +885,11 @@ function atualizarResumoQuarto() {
     : 'Preencha check-in e check-out para calcular as diárias.';
 
   resumo.innerHTML = '';
+  atualizarLinhasDeTerceiros([]);
   if (!quarto.tipo) return;
 
   const calculo = calcularQuarto(quarto);
+  atualizarLinhasDeTerceiros(calculo.terceiros);
   resumo.appendChild(criar('span', 'quarto-tarifa__titulo',
     `Diária ${calculo.categoria.nome} ${calculo.ocupacaoCobrada.rotulo}`));
 
@@ -1019,6 +902,10 @@ function atualizarResumoQuarto() {
     `Fornecedor: ${calculo.fornecedor ? formatarMoeda(calculo.fornecedor.tarifa) : '—'}`));
   if (calculo.isentos > 0) {
     resumo.appendChild(criar('span', 'etiqueta', `Cobrado como ${calculo.ocupacaoCobrada.rotulo}`));
+  }
+  if (calculo.terceiros.length > 0 && calculo.cliente) {
+    resumo.appendChild(criar('span', 'quarto-tarifa__titulo',
+      `Cliente final paga: ${formatarMoeda(calculo.cliente.comTaxas)} com taxas`));
   }
 }
 
@@ -1045,6 +932,9 @@ formQuarto.addEventListener('submit', (e) => {
 
   const semNome = dados.hospedes.find((h) => !h.nome && (h.cpf || h.nascimento || h.email || h.telefone));
   if (semNome) return erro('Há uma vaga com dados preenchidos mas sem nome.');
+
+  const erroTerceiro = erroNosTerceiros(dados);
+  if (erroTerceiro) return erro(erroTerceiro);
 
   const editada = copiar(roomingAoAbrir);
   if (quartoEditando) {
@@ -1077,6 +967,11 @@ function mostrarPrevia() {
 
   if (rooming.quartos.length === 0) {
     conteudoPrevia.appendChild(criar('p', 'aviso-vazio', 'Nenhum quarto cadastrado ainda.'));
+    return;
+  }
+
+  if (lado === 'terceiros') {
+    mostrarPreviaTerceiros(conteudoPrevia);
     return;
   }
 
@@ -1119,6 +1014,9 @@ function mostrarPrevia() {
       nomes.appendChild(nome);
     });
 
+    const nota = lado === 'cliente' ? notaParaCliente(calculo) : '';
+    if (nota) nomes.appendChild(criar('span', 'tabela-previa__nota', nota));
+
     let tipo = calculo.ocupacao.rotulo;
     if (calculo.isentos) tipo += ` (cobra ${calculo.ocupacaoCobrada.rotulo})`;
 
@@ -1154,7 +1052,16 @@ function mostrarPrevia() {
   linhaTotal('Total sem taxas', totais.semTaxas);
   totais.taxas.forEach((t) => linhaTotal(t.rotulo, t.valor, 'previa-totais__linha--taxa'));
   linhaTotal('Total com taxas', totais.comTaxas, 'previa-totais__linha--destaque');
+  // Só no lado do fornecedor: o cliente nunca vê a comissão
+  const comissao = lado === 'fornecedor' ? calcularComissao() : null;
+  if (comissao) linhaTotal(comissao.rotulo, comissao.valor);
   conteudoPrevia.appendChild(caixa);
+
+  const pendentes = lado === 'cliente' ? totaisDeTerceiros(listarTerceiros()).pendentes : 0;
+  if (pendentes > 0) {
+    conteudoPrevia.appendChild(criar('p', 'texto-alerta previa-aviso',
+      `${pendentes} pagamento(s) de terceiros com pendência: o total do cliente pode estar maior. Veja a opção Terceiros.`));
+  }
 
   if (totais.semTarifa > 0) {
     conteudoPrevia.appendChild(criar('p', 'texto-alerta previa-aviso',
@@ -1167,7 +1074,7 @@ document.querySelector('#botao-previa').addEventListener('click', () => {
   janelaPrevia.showModal();
 });
 
-// Trocar Cliente ↔ Fornecedor redesenha a prévia
+// Trocar Cliente ↔ Fornecedor ↔ Terceiros redesenha a prévia
 janelaPrevia.querySelector('.alternador').addEventListener('change', mostrarPrevia);
 
 // "Exportar" dentro da prévia: já abre com o mesmo lado escolhido
@@ -1178,10 +1085,45 @@ document.querySelector('#previa-exportar').addEventListener('click', () => {
 });
 
 
+/*
+  RESUMO FINANCEIRO da hospedagem: uma linha por categoria. O que
+  os terceiros pagam também entra para a agência, mas não vem do
+  cliente final: fica numa coluna própria.
+*/
+function linhasDaRooming() {
+  return rooming.categorias.map((categoria) => {
+    const linha = { nome: categoria.nome, cliente: 0, terceiros: 0, fornecedor: 0, comissao: 0 };
+    rooming.quartos.filter((q) => q.categoriaId === categoria.id).forEach((quarto) => {
+      const { cliente, fornecedor, terceiros } = calcularQuarto(quarto);
+      if (cliente) linha.cliente += cliente.comTaxas;
+      terceiros.forEach(({ valores }) => { if (valores) linha.terceiros += valores.comTaxas; });
+      if (!fornecedor) return;
+      linha.fornecedor += fornecedor.comTaxas;
+      linha.comissao += fornecedor.semTaxas * (rooming.comissao || 0) / 100;
+    });
+    return linha;
+  }).filter((linha) => linha.cliente || linha.terceiros || linha.fornecedor);
+}
+
+document.querySelector('#botao-financeiro').addEventListener('click', () => {
+  const linhas = linhasDaRooming();
+  const conteudo = document.querySelector('#financeiro-conteudo');
+  if (linhas.length === 0) {
+    conteudo.replaceChildren(criar('p', 'aviso-vazio', 'Cadastre quartos e tarifas para ver o resumo.'));
+  } else {
+    const aviso = criarAvisoFinanceiro(calcularTotais('fornecedor').semTarifa,
+      calcularTotais('cliente').semTarifa, 'quartos');
+    conteudo.replaceChildren(criarResumoFinanceiro([{ titulo: rooming.hotel, linhas }]), ...(aviso ? [aviso] : []));
+  }
+  document.querySelector('#janela-financeiro').showModal();
+});
+
+
 /* ------------------------------------------------------------
    10. EXPORTAR
-   A janela só pergunta QUAL versão. Quem desenha o PDF é a
-   função gerarPdfRooming(), do arquivo rooming-pdf.js.
+   A janela só pergunta QUAL versão e o formato. Quem monta é
+   gerarPdfRooming() (rooming-pdf.js) ou gerarExcelRooming()
+   (rooming-excel.js).
    ------------------------------------------------------------ */
 const janelaExportar = document.querySelector('#janela-exportar');
 const formExportar = document.querySelector('#form-exportar');
@@ -1203,6 +1145,16 @@ formExportar.addEventListener('submit', (e) => {
   }
 
   const modo = formExportar.querySelector('input[name="modo-pdf"]:checked').value;
+  if (modo === 'terceiros' && listarTerceiros().length === 0) {
+    e.preventDefault();
+    erroExportar.textContent = 'Nenhum pagamento de terceiro foi registrado nesta rooming list.';
+    return;
+  }
+  if (formExportar.elements.formato.value === 'excel') {
+    e.preventDefault();          // a janela fecha quando o arquivo ficar pronto
+    exportarExcelDaJanela(janelaExportar, e.submitter, erroExportar, () => gerarExcelRooming(modo));
+    return;
+  }
   /*
     try/catch: "tente fazer; se der erro, em vez de travar,
     faça o que está no catch". Útil com bibliotecas externas.

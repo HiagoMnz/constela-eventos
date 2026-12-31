@@ -13,10 +13,11 @@
    7. A tabela
    8. Janela "Editar passageiro"
    9. Início
-   Adicionar passageiros fica em malha-lancar.js, a importação
-   da planilha em malha-importar.js, a prévia em malha-previa.js
-   e o PDF em malha-pdf.js. A janela "Tipos e grupos" fica em
-   malha-opcoes.js.
+   Adicionar passageiros fica em malha-lancar.js, a prévia em
+   malha-previa.js, o PDF em malha-pdf.js e o Excel em
+   malha-excel.js. A janela "Tipos e grupos" fica em
+   malha-opcoes.js. A aba Geral, com chegada e saída na mesma
+   linha, em malha-geral.js.
    ============================================================ */
 
 
@@ -45,6 +46,7 @@ const PASSAGEIRO_VAZIO = {
 const SENTIDOS = {
   in:  { rotulo: 'Chegadas', cidade: 'Origem',  horario: 'Chegada' },
   out: { rotulo: 'Saídas',   cidade: 'Destino', horario: 'Horário' },
+  geral: { rotulo: 'Geral' },          // uma linha por pessoa (malha-geral.js)
 };
 
 const ICONE_EDITAR = '<svg class="botao-icone__svg" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
@@ -209,12 +211,14 @@ function mostrarTopo() {
    5. FILTROS
    Cada filtro tem um <select> no HTML e uma função que diz o
    valor do passageiro. As opções saem dos próprios passageiros.
+   doVoo: na aba Geral a pessoa tem dois voos, e basta UM deles
+   passar em todos os filtros de voo ("GOL" e "24/02" juntos).
    ------------------------------------------------------------ */
 const FILTROS = [
-  { campo: document.querySelector('#filtro-aeroporto'), valor: (p) => p.aeroporto },
-  { campo: document.querySelector('#filtro-data'),      valor: (p) => p.data || '', rotulo: formatarData },
+  { campo: document.querySelector('#filtro-aeroporto'), valor: (p) => p.aeroporto, doVoo: true },
+  { campo: document.querySelector('#filtro-data'),      valor: (p) => p.data || '', rotulo: formatarData, doVoo: true },
   { campo: document.querySelector('#filtro-hotel'),     valor: (p) => hotelDoPassageiro(p).nome },
-  { campo: document.querySelector('#filtro-companhia'), valor: (p) => p.companhia },
+  { campo: document.querySelector('#filtro-companhia'), valor: (p) => p.companhia, doVoo: true },
   { campo: document.querySelector('#filtro-grupo'),     valor: (p) => p.grupo },
   { campo: document.querySelector('#filtro-tipo'),      valor: (p) => p.tipo },
 ];
@@ -234,16 +238,24 @@ function sentidoAtual() {
   return document.querySelector('input[name="sentido-lista"]:checked').value;
 }
 
+// As linhas da aba aberta, antes dos filtros
+function listaDaAba() {
+  const sentido = sentidoAtual();
+  return sentido === 'geral'
+    ? juntarChegadaESaida(passageiros)
+    : passageiros.filter((p) => p.sentido === sentido);
+}
+
 /*
   Refaz as opções com o que existe no sentido mostrado. "eSuítes"
   e "eSuites" viram uma opção só (comparamos sem acento).
 */
 function montarFiltros() {
-  const doSentido = passageiros.filter((p) => p.sentido === sentidoAtual());
-  FILTROS.forEach(({ campo, valor, rotulo = (texto) => texto }) => {
+  const daAba = listaDaAba();
+  FILTROS.forEach(({ campo, valor, doVoo, rotulo = (texto) => texto }) => {
     const escolhido = campo.value;
     const opcoes = new Map();
-    doSentido.forEach((p) => {
+    daAba.flatMap((p) => (doVoo ? voosDe(p) : [p])).forEach((p) => {
       const texto = valor(p);
       if (texto && !opcoes.has(normalizarTexto(texto))) opcoes.set(normalizarTexto(texto), texto);
     });
@@ -259,11 +271,18 @@ function montarFiltros() {
 
 function filtrar() {
   const busca = chaveDoNome(campoBusca.value);
-  return passageiros.filter((p) => {
-    if (p.sentido !== sentidoAtual()) return false;
-    if (busca && !chaveDoNome(`${p.nome} ${p.voo} ${p.cidade}`).includes(busca)) return false;
-    if (campoSituacao.value && !SITUACOES[campoSituacao.value](p)) return false;
-    return FILTROS.every(({ campo, valor }) => !campo.value || normalizarTexto(valor(p)) === campo.value);
+  const situacao = campoSituacao.value;
+  const passa = (p, filtros) => filtros
+    .every(({ campo, valor }) => !campo.value || normalizarTexto(valor(p)) === campo.value);
+
+  return listaDaAba().filter((p) => {
+    const voos = voosDe(p);
+    const texto = `${p.nome} ${voos.map((v) => `${v.voo} ${v.cidade}`).join(' ')}`;
+    if (busca && !chaveDoNome(texto).includes(busca)) return false;
+    if (situacao && situacao !== 'sem-voo' && !SITUACOES[situacao](p)) return false;
+    if (!passa(p, FILTROS.filter((f) => !f.doVoo))) return false;
+    return voos.some((v) => passa(v, FILTROS.filter((f) => f.doVoo))
+      && (situacao !== 'sem-voo' || vooIncompleto(v)));
   });
 }
 
@@ -311,7 +330,8 @@ const COLUNAS = [
 
 // O transfer só existe na saída; tipo e grupo, só se o evento usar
 function colunasDoSentido(sentido) {
-  return COLUNAS.filter((c) => (!c.soNaSaida || sentido === 'out') && !camposSemUso.has(c.chave));
+  const colunas = sentido === 'geral' ? COLUNAS_GERAL : COLUNAS;
+  return colunas.filter((c) => (!c.soNaSaida || sentido === 'out') && !camposSemUso.has(c.chave));
 }
 
 let ordem = { chave: 'quando', crescente: true };
@@ -325,7 +345,7 @@ function comparar(a, b, crescente = true) {
 }
 
 function classificar(lista) {
-  const { valor } = COLUNAS.find((c) => c.chave === ordem.chave);
+  const { valor } = colunasDoSentido(sentidoAtual()).find((c) => c.chave === ordem.chave);
   // Empate: horário e depois nome
   return lista
     .map((p) => ({ p, principal: valor(p) }))
@@ -400,16 +420,17 @@ function mostrarTudo() {
 function mostrarLista() {
   const sentido = sentidoAtual();
   const colunas = colunasDoSentido(sentido);
-  if (!colunas.some((c) => c.chave === ordem.chave)) ordem = { chave: 'quando', crescente: true };
+  if (!colunas.some((c) => c.chave === ordem.chave)) {
+    ordem = { chave: sentido === 'geral' ? 'quandoIn' : 'quando', crescente: true };
+  }
 
-  // "Separar por horário do transfer" só faz sentido na saída
-  const opcaoTransfer = campoSeparar.querySelector('[value="transfer"]');
-  opcaoTransfer.disabled = sentido === 'in';
-  if (opcaoTransfer.disabled && campoSeparar.value === 'transfer') campoSeparar.value = '';
-
-  const opcaoGrupo = campoSeparar.querySelector('[value="grupo"]');
-  opcaoGrupo.disabled = camposSemUso.has('grupo');
-  if (opcaoGrupo.disabled && campoSeparar.value === 'grupo') campoSeparar.value = '';
+  // O que não dá para separar em cada aba. Na Geral a pessoa tem
+  // dois voos e duas datas; o transfer só existe na saída
+  const semSeparar = { in: ['transfer'], out: [], geral: ['voo', 'data', 'transfer'] }[sentido];
+  [...campoSeparar.options].forEach((opcao) => {
+    opcao.disabled = semSeparar.includes(opcao.value) || camposSemUso.has(opcao.value);
+    if (opcao.disabled && campoSeparar.value === opcao.value) campoSeparar.value = '';
+  });
 
   const lista = classificar(filtrar());
   mostrarCabecalho(colunas, sentido);
@@ -419,7 +440,7 @@ function mostrarLista() {
   const separacao = SEPARACOES[campoSeparar.value];
   if (separacao) {
     separar(lista, separacao).forEach((itens) => {
-      fragmento.appendChild(criarTituloDoBloco(itens, separacao, colunas.length + 1));
+      fragmento.appendChild(criarTituloDoBloco(itens, separacao, colunas.length + (sentido === 'geral' ? 0 : 1)));
       itens.forEach((p) => fragmento.appendChild(criarLinha(p, colunas)));
     });
   } else {
@@ -431,7 +452,7 @@ function mostrarLista() {
 }
 
 function mostrarSituacaoDosFiltros(mostrados) {
-  const total = passageiros.filter((p) => p.sentido === sentidoAtual()).length;
+  const total = listaDaAba().length;
   const campos = [...FILTROS.map((f) => f.campo), campoSituacao];
   campos.forEach((campo) => campo.classList.toggle('filtros__campo--ativo', campo.value !== ''));
   botaoLimpar.hidden = !campoBusca.value && campos.every((campo) => campo.value === '');
@@ -444,11 +465,12 @@ function mostrarSituacaoDosFiltros(mostrados) {
   vazio.hidden = mostrados > 0;
   vazio.textContent = total > 0
     ? 'Nenhum passageiro com esses filtros.'
-    : 'Nenhum passageiro aqui ainda. Adicione os passageiros ou importe a planilha da malha.';
+    : 'Nenhum passageiro aqui ainda. Clique em Adicionar passageiros.';
   document.querySelector('#malha-tabela').hidden = mostrados === 0;
   // Sem ninguém na lista, não há o que ver nem exportar
   document.querySelector('#botao-previa').disabled = mostrados === 0;
   document.querySelector('#botao-exportar').disabled = mostrados === 0;
+  document.querySelector('#botao-excel').disabled = mostrados === 0;
 }
 
 function mostrarCabecalho(colunas, sentido) {
@@ -474,6 +496,10 @@ function mostrarCabecalho(colunas, sentido) {
     celula.appendChild(botao);
     linha.appendChild(celula);
   });
+  if (sentido === 'geral') {               // para editar, use as outras abas
+    cabecalhoTabela.replaceChildren(linha);
+    return;
+  }
   const acoes = criar('th');
   acoes.appendChild(criar('span', 'visualmente-oculto', 'Ações'));
   linha.appendChild(acoes);
@@ -509,6 +535,9 @@ function criarLinha(p, colunas) {
       const celula = criar('td', hotel.nome ? '' : 'texto-alerta', hotel.nome || 'A confirmar');
       celula.title = hotel.explicacao;
       linha.appendChild(celula);
+    } else if (coluna.voo) {                // colunas de voo da aba Geral
+      const { texto, alerta } = textoDoVooGeral(p, coluna.chave);
+      linha.appendChild(criar('td', `tabela-malha__fixo ${alerta ? 'texto-alerta' : ''}`.trim(), texto));
     } else if (coluna.chave === 'voo') {
       const falta = aConfirmar(p.voo);
       linha.appendChild(criar('td', falta ? 'texto-alerta' : 'tabela-malha__fixo', falta ? 'A confirmar' : p.voo));
@@ -526,6 +555,7 @@ function criarLinha(p, colunas) {
     }
   });
 
+  if (p.geral) return linha;
   const acoes = criar('td', 'tabela-malha__fixo');
   acoes.append(
     criarBotaoIcone(ICONE_EDITAR, `Editar ${p.nome}`, '', () => abrirJanela(p)),

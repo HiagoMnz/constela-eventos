@@ -10,10 +10,12 @@
    (paisagem): 297 mm de largura × 210 mm de altura.
    x = distância da esquerda; y = distância do topo.
 
-   As 3 versões (modo):
+   As 4 versões (modo):
      'cliente'    → valores cobrados do cliente
      'fornecedor' → valores pagos ao hotel
      'sem'        → só quartos e hóspedes (para o hotel)
+     'terceiros'  → quem paga no lugar do cliente, para o
+                    financeiro (desenhado no rooming-terceiros.js)
 
    Cores, cabeçalho e rodapé ficam no pdf-comum.js.
    ============================================================ */
@@ -23,6 +25,7 @@ const PDF_MODOS = {
   cliente: 'Valores do cliente',
   fornecedor: 'Valores do fornecedor',
   sem: 'Sem valores',
+  terceiros: 'Pagamentos de terceiros',
 };
 
 const LARGURA = 297;
@@ -33,11 +36,12 @@ const MARGEM = MARGEM_PDF;
    BLOCO DE INFORMAÇÕES (só na 1ª página)
    3 colunas de "Rótulo: valor".
    ------------------------------------------------------------ */
-function desenharInformacoesPdf(doc) {
+// Os textos (o Excel usa os mesmos)
+function informacoesDaRooming() {
   const resumo = contarResumo();
   const codigo = formatarCodigo(evento);
 
-  const colunas = [
+  return [
     [
       ['Cliente', evento.cliente],
       ['Evento', evento.nome],
@@ -57,7 +61,10 @@ function desenharInformacoesPdf(doc) {
       ['CHD isentos', String(resumo.isentos)],
     ],
   ];
+}
 
+function desenharInformacoesPdf(doc) {
+  const colunas = informacoesDaRooming();
   const xColunas = [MARGEM, 107, 200];
   colunas.forEach((linhas, c) => {
     linhas.forEach(([rotulo, valor], l) => {
@@ -151,7 +158,8 @@ function montarTabelaPdf(modo) {
             celulaQuarto(valores ? formatarMoeda(valores.comTaxas) : '—', { halign: 'right', fontStyle: 'bold' }),
           );
         }
-        linha.push(celulaQuarto(quarto.observacao || ''));
+        const nota = modo === 'cliente' ? notaParaCliente(calculo) : '';
+        linha.push(celulaQuarto([quarto.observacao, nota].filter(Boolean).join('\n')));
       }
 
       corpo.push(linha);
@@ -166,6 +174,18 @@ function montarTabelaPdf(modo) {
    A FUNÇÃO PRINCIPAL (chamada pelo botão "Baixar PDF")
    ------------------------------------------------------------ */
 function gerarPdfRooming(modo) {
+  const doc = modo === 'terceiros' ? gerarPdfTerceiros() : gerarPdfQuartos(modo);
+  doc.save(`${nomeDoArquivoRooming(modo)}.pdf`);
+}
+
+// Nome do arquivo, sem caracteres que o Windows não aceita
+function nomeDoArquivoRooming(modo) {
+  return `ROOMING LIST - ${formatarCodigo(evento)} - ${evento.cliente} - ${rooming.hotel} - ${PDF_MODOS[modo]}`
+    .replace(/[\\/:*?"<>|]/g, '');
+}
+
+// Os PDFs com a lista completa de quartos
+function gerarPdfQuartos(modo) {
   // As bibliotecas criam window.jspdf e window.autoTable
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
@@ -218,6 +238,8 @@ function gerarPdfRooming(modo) {
       ...totais.taxas.map((t) => [t.rotulo, formatarMoeda(t.valor)]),
       ['TOTAL COM TAXAS', formatarMoeda(totais.comTaxas)],
     ];
+    const comissao = modo === 'fornecedor' ? calcularComissao() : null;
+    if (comissao) linhas.push([comissao.rotulo, formatarMoeda(comissao.valor)]);
     if (totais.semTarifa > 0) {
       linhas.push([`${totais.semTarifa} quarto(s) sem tarifa fora do total`, '']);
     }
@@ -237,7 +259,7 @@ function gerarPdfRooming(modo) {
           dado.cell.styles.fillColor = PDF_CORES.noite;
           dado.cell.styles.textColor = PDF_CORES.linho;
           dado.cell.styles.fontStyle = 'bold';
-        } else if (dado.row.index > totais.taxas.length + 1) {
+        } else if (dado.row.index > totais.taxas.length + (comissao ? 2 : 1)) {
           dado.cell.styles.textColor = PDF_CORES.alerta;
           dado.cell.styles.fontSize = 7.5;
         }
@@ -247,9 +269,5 @@ function gerarPdfRooming(modo) {
   }
 
   desenharRodapesPdf(doc);
-
-  // Nome do arquivo, sem caracteres que o Windows não aceita
-  const nome = `ROOMING LIST - ${formatarCodigo(evento)} - ${evento.cliente} - ${rooming.hotel} - ${PDF_MODOS[modo]}`
-    .replace(/[\\/:*?"<>|]/g, '');
-  doc.save(`${nome}.pdf`);
+  return doc;
 }

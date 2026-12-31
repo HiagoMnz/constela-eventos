@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  CONSTELA EVENTOS — Página de apresentação (pública)
+  ------------------------------------------------------------
+  É a primeira tela do site: apresenta o sistema às agências e
+  leva ao login. O início do SISTEMA (calendário) é o painel.html.
+  - É ABERTA: não usa sessao.js nem consulta o banco.
+  - Tem CSS próprio (css/apresentacao.css). As cores e as fontes são
+    as mesmas do style.css, que vale para dentro do sistema.
+  - As animações são de CSS. O js/apresentacao.js só avisa
+    quando cada parte aparece na tela e troca a lista de voos.
+    Sem JavaScript, a página continua completa.
+  - Todos os nomes e valores das "telas" são FICTÍCIOS.
+  ============================================================
+-->
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Constela Eventos: seu evento organizado do início ao fim. Quartos, voos, salas e custos em um só sistema.">
+  <meta name="theme-color" content="#F4F1EA">
+  <title>Constela Eventos | Operação de eventos</title>
+
+  <!--
+    Links de e-mail do Supabase (confirmar conta, senha nova) podem
+    chegar neste endereço com os dados depois do "#". Esta página não
+    fala com o banco, então passa tudo para a página certa.
+  -->
+  <script>
+    if (/[#&](access_token|error_code)=/.test(location.hash)) {
+      const pagina = location.hash.includes('type=recovery') ? 'nova-senha.html' : 'login.html';
+      location.replace(pagina + location.hash);
+    }
+  </script>
+
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/apresentacao.css">
+  <script src="js/apresentacao.js" defer></script>
+</head>
+<body>
+
+  <header class="topo faixa">
+    <a href="apresentacao.html" class="marca" aria-label="Constela Eventos, página inicial">
+      <img src="img/constela-icone.svg" alt="" class="marca__icone">
+      <span class="marca__textos" aria-hidden="true">
+        <span class="marca__nome">Constela</span>
+        <span class="marca__sub">Eventos</span>
+      </span>
+    </a>
+    <nav class="topo__menu" aria-label="Nesta página">
+      <a href="#quartos">Hospedagem</a>
+      <a href="#voos">Voos</a>
+      <a href="#valores">Valores</a>
+      <a href="#planilha">Planilhas</a>
+    </nav>
+    <a href="login.html" class="acao acao--escura">Entrar</a>
+  </header>
+
+  <main>
+    <!-- ABERTURA: título em cima, o caminho do participante embaixo -->
+    <section class="abertura faixa" aria-labelledby="titulo">
+      <h1 id="titulo">Seu evento organizado do início ao fim</h1>
+      <div class="abertura__lado">
+        <p>Quartos, voos, salas e custos em um só sistema. Sua equipe encontra tudo rápido e acompanha o evento da proposta ao fechamento.</p>
+        <p class="abertura__acoes">
+          <a href="login.html" class="acao">Entrar no sistema</a>
+          <a href="#quartos" class="ligacao">Ver o que ele faz</a>
+        </p>
+      </div>
+    </section>
+
+    <!--
+      CAMINHO DO PARTICIPANTE: 3 cenas lado a lado. O chão e a
+      faixa amarela ficam na mesma altura em todas, então
+      parecem uma rua só. alt="" porque o texto já explica.
+    -->
+    <section class="caminho" aria-label="Do voo ao evento">
+      <ol class="faixa">
+        <li>
+          <div class="caminho__cena"><img src="img/cena-voo.svg" alt="" width="420" height="280"><img src="img/aviao.svg" alt="" class="caminho__aviao"></div>
+          <div class="caminho__cartao"><h2>Voo</h2><p>Chegadas e saídas do grupo</p></div>
+        </li>
+        <li>
+          <div class="caminho__cena"><img src="img/cena-hotel.svg" alt="" width="420" height="280"><img src="img/van.svg" alt="" class="caminho__van"></div>
+          <div class="caminho__cartao"><h2>Hotel</h2><p>Quartos, camas e diárias</p></div>
+        </li>
+        <li>
+          <div class="caminho__cena"><img src="img/cena-sala.svg" alt="" width="420" height="280"></div>
+          <div class="caminho__cartao"><h2>Evento</h2><p>Salas, alimentação e equipamentos</p></div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- QUARTOS -->
+    <section class="hospedagem faixa" id="quartos" aria-labelledby="t-quartos">
+      <div class="bloco__texto">
+        <h2 id="t-quartos">Hospedagem organizada</h2>
+        <p>Todos os quartos em uma só tela. Terminou a rooming list? Gere o PDF e envie ao hotel.</p>
+        <!-- .solto = enfeite pequeno. Não ocupa espaço nem recebe clique -->
+        <img src="img/mini-hotel.svg" alt="" class="solto mini-hotel">
+      </div>
+      <div class="tela">
+        <div class="tela__topo">
+          <div>
+            <p class="tela__evento">Convenção Horizonte, 23/02 a 26/02</p>
+            <h3>Rooming list do Hotel Exemplo</h3>
+          </div>
+          <dl class="tela__numeros">
+            <div><dt>Quartos</dt><dd>3</dd></div>
+            <div><dt>Hóspedes</dt><dd>6</dd></div>
+            <div><dt>Diárias</dt><dd>9</dd></div>
+          </dl>
+        </div>
+        <ul class="quartos">
+          <li>
+            <h4><b>01</b> Standard duplo</h4>
+            <p>2 camas de solteiro</p>
+            <p class="quartos__nomes">Ana e Bruna</p>
+          </li>
+          <li>
+            <h4><b>02</b> Luxo single</h4>
+            <p>1 cama de casal</p>
+            <p class="quartos__nomes">Caio</p>
+          </li>
+          <li>
+            <h4><b>03</b> Standard triplo</h4>
+            <p>1 cama de casal e 1 de solteiro</p>
+            <p class="quartos__nomes">Davi, Elisa e Fábio</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <p class="nota faixa">As telas desta página são ilustrações com dados fictícios.</p>
+
+    <!-- VOOS -->
+    <section class="bloco faixa" id="voos" aria-labelledby="t-voos">
+      <div class="bloco__texto">
+        <h2 id="t-voos">Malha aérea completa</h2>
+        <p>Digite o voo uma vez e marque os passageiros. O sistema já mostra o hotel de cada um.</p>
+        <img src="img/mini-estrela.svg" alt="" class="solto estrela estrela--acima">
+        <img src="img/mini-estrela.svg" alt="" class="solto estrela estrela--abaixo">
+      </div>
+      <div class="malha">
+      <img src="img/mini-aviao.svg" alt="" class="solto mini-aviao">
+      <!-- Os botões começam escondidos: só o JavaScript faz a troca -->
+      <div class="malha__troca" role="group" aria-label="Mostrar na lista" hidden>
+        <button type="button" data-lista="chegadas" aria-pressed="true">Chegadas</button>
+        <button type="button" data-lista="saidas" aria-pressed="false">Saídas</button>
+      </div>
+      <table class="voos">
+        <caption aria-live="polite">Chegadas de 23/02</caption>
+        <thead><tr><th scope="col">Hora</th><th scope="col">Voo</th><th scope="col">Passageiro</th><th scope="col">Hotel</th></tr></thead>
+        <tbody id="chegadas" data-titulo="Chegadas de 23/02">
+          <tr><td>08:40</td><td>XX 1020</td><td>Ana Exemplo</td><td>Hotel Exemplo</td></tr>
+          <tr><td>11:15</td><td>XX 3344</td><td>Caio Exemplo</td><td>Hotel Exemplo</td></tr>
+          <tr><td>14:05</td><td>XX 2718</td><td>Davi Exemplo</td><td>Hotel Exemplo</td></tr>
+        </tbody>
+        <tbody id="saidas" data-titulo="Saídas de 26/02" hidden>
+          <tr><td>13:20</td><td>XX 1021</td><td>Ana Exemplo</td><td>Hotel Exemplo</td></tr>
+          <tr><td>16:45</td><td>XX 3345</td><td>Caio Exemplo</td><td>Hotel Exemplo</td></tr>
+          <tr><td>18:10</td><td>XX 2719</td><td>Davi Exemplo</td><td>Hotel Exemplo</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </section>
+
+    <!-- VALORES: --v é a largura da barra (% do maior valor).
+         Barra cinza = proposta, dourada = fechamento. O valor é o fechado. -->
+    <section class="fundo-noite" id="valores" aria-labelledby="t-valores">
+      <div class="bloco bloco--invertido faixa">
+        <div class="bloco__texto">
+          <h2 id="t-valores">Custos sob controle</h2>
+          <p>Quando o evento termina, o sistema já mostra a diferença entre a proposta e o fechamento.</p>
+          <img src="img/mini-estrela.svg" alt="" class="solto estrela estrela--acima">
+          <img src="img/mini-estrela.svg" alt="" class="solto estrela estrela--abaixo">
+        </div>
+        <div class="contas">
+          <p class="contas__legenda"><span>Proposta</span> <span class="fechado">Fechamento</span></p>
+          <div class="contas__item">
+            <h3>Hospedagem</h3>
+            <div class="contas__barras" aria-hidden="true"><i style="--v:95.2%"></i><i style="--v:100%" class="fechado"></i></div>
+            <p>R$ 88.200</p>
+          </div>
+          <div class="contas__item">
+            <h3>Alimentação</h3>
+            <div class="contas__barras" aria-hidden="true"><i style="--v:41.4%"></i><i style="--v:39.8%" class="fechado"></i></div>
+            <p>R$ 35.100</p>
+          </div>
+          <div class="contas__item">
+            <h3>Salas e equipamentos</h3>
+            <div class="contas__barras" aria-hidden="true"><i style="--v:34.6%"></i><i style="--v:36.3%" class="fechado"></i></div>
+            <p>R$ 32.000</p>
+          </div>
+          <p class="contas__total"><span>Diferença no total</span><strong data-conta="4300">+ R$ 4.300</strong></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLANILHA -->
+    <section class="planilha faixa" id="planilha" aria-labelledby="t-planilha">
+      <h2 id="t-planilha">Importação rápida da planilha</h2>
+      <img src="img/mini-estrela.svg" alt="" class="solto estrela estrela--ponta">
+      <img src="img/mini-estrela.svg" alt="" class="solto estrela estrela--ponta estrela--menor">
+      <ol>
+        <li><h3>Envie o modelo</h3><p>O cliente só preenche os hóspedes.</p></li>
+        <li><h3>Copie e cole</h3><p>Leve as linhas do Excel para o sistema.</p></li>
+        <li><h3>Confira e confirme</h3><p>Veja como fica antes de gravar.</p></li>
+      </ol>
+    </section>
+
+    <!-- CONVITE FINAL -->
+    <section class="equipe faixa" aria-labelledby="t-equipe">
+      <div>
+        <h2 id="t-equipe">Sua equipe merece essa facilidade</h2>
+        <p>Todos trabalham na mesma informação, ao mesmo tempo.</p>
+      </div>
+      <a href="login.html" class="acao">Entrar no sistema</a>
+      <img src="img/mini-grupo.svg" alt="" class="solto mini-grupo">
+    </section>
+  </main>
+
+  <footer class="final">
+    <div class="final__conteudo faixa">
+      <div class="marca marca--negativa">
+        <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
+        <span class="marca__textos">
+          <span class="marca__nome">Constela</span>
+          <span class="marca__sub">Eventos</span>
+        </span>
+      </div>
+      <p class="final__slogan">Cada detalhe, uma estrela.</p>
+      <p>&copy; 2026 Constela Eventos</p>
+    </div>
+  </footer>
+</body>
+</html>

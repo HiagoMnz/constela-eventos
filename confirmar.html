@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  CONSTELA EVENTOS — Confirmação do credenciamento
+  ------------------------------------------------------------
+  Abre no celular de quem está sendo credenciado, pelo QR Code
+  que a equipe gera. Não pede login. O código vem depois do "#":
+      confirmar.html#<código>
+  ============================================================
+-->
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- noindex: esta página não aparece no Google -->
+  <meta name="robots" content="noindex">
+  <title>Confirmar credenciamento</title>
+
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+
+  <script src="js/vendor/supabase.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/demo.js" defer></script>
+  <script src="js/simulacao.js" defer></script>
+  <script src="js/sessao.js" defer></script>
+  <script src="js/agencia.js" defer></script>
+  <script src="js/dados.js" defer></script>
+  <script src="js/confirmar.js" defer></script>
+</head>
+<body class="pagina-login">
+  <main class="login">
+    <section class="login__cartao" aria-labelledby="confirmacao-titulo">
+      <!-- O JS troca pela marca da agência do evento -->
+      <div class="marca login__marca" id="confirmacao-marca" hidden>
+        <img src="img/constela-icone.svg" alt="" class="marca__icone">
+        <span class="marca__textos">
+          <span class="marca__nome">Constela</span>
+          <span class="marca__sub">Eventos</span>
+        </span>
+      </div>
+      <h1 class="login__titulo" id="confirmacao-titulo">Credenciamento</h1>
+      <p class="login__mensagem login__mensagem--info" id="confirmacao-mensagem" role="status">Carregando...</p>
+
+      <div id="confirmacao-area" hidden>
+        <dl class="confirmacao__dados" id="confirmacao-dados"></dl>
+        <p class="confirmacao__frase">Confirmo que recebi o kit de credenciamento.</p>
+        <button type="button" class="botao login__botao confirmacao__ok" id="confirmacao-ok">OK</button>
+        <p class="janela__dica">Algum dado errado? Não confirme: avise a equipe.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

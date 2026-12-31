@@ -3,8 +3,8 @@
   ============================================================
   CONSTELA EVENTOS — Página da ESTRUTURA de um evento
   ------------------------------------------------------------
-  O resumo de todos os serviços contratados: hospedagem, A&B,
-  salas, equipamentos e outros. O endereço diz qual abrir:
+  O resumo de todos os serviços contratados: hospedagem, salas,
+  A&B, equipamentos e outros. O endereço diz qual abrir:
       estrutura.html?evento=<id do evento>&estrutura=<id do serviço>
 
   A mesma página serve para as três fases:
@@ -14,9 +14,10 @@
     js/estrutura-calculos.js → as contas (totais, taxas...)
     js/estrutura.js          → a tela e o salvamento
     js/juntar-estrutura.js   → duas pessoas editando juntas
-    js/estrutura-conteudo.js → textos da prévia e do PDF
+    js/estrutura-conteudo.js → textos da prévia, do PDF e do Excel
     js/estrutura-previa.js   → a prévia geral
     js/estrutura-pdf.js      → o PDF
+    js/estrutura-excel.js    → o Excel
   ============================================================
 -->
 <html lang="pt-br">
@@ -38,7 +39,9 @@
   <script src="js/vendor/supabase.js" defer></script>
   <script src="js/config.js" defer></script>
   <script src="js/demo.js" defer></script>
+  <script src="js/simulacao.js" defer></script>
   <script src="js/sessao.js" defer></script>
+  <script src="js/agencia.js" defer></script>
   <script src="js/comum.js" defer></script>
   <script src="js/dados.js" defer></script>
   <script src="js/vendor/jspdf.umd.min.js" defer></script>
@@ -46,16 +49,21 @@
   <script src="js/juntar-rooming.js" defer></script>
   <script src="js/juntar-estrutura.js" defer></script>
   <script src="js/estrutura-calculos.js" defer></script>
+  <script src="js/rooming-calculos.js" defer></script>
   <script src="js/estrutura-conteudo.js" defer></script>
   <script src="js/pdf-comum.js" defer></script>
   <script src="js/estrutura-pdf.js" defer></script>
+  <script src="js/excel-comum.js" defer></script>
+  <script src="js/estrutura-excel.js" defer></script>
+  <script src="js/estrutura-rooming.js" defer></script>
+  <script src="js/estrutura-imagens.js" defer></script>
   <script src="js/estrutura.js" defer></script>
   <script src="js/estrutura-previa.js" defer></script>
 </head>
 <!-- pagina-protegida: o conteúdo só aparece depois do login (sessao.js) -->
 <body class="pagina-protegida">
 
-  <!-- HEADER: igual ao das outras páginas (comentários no index.html) -->
+  <!-- HEADER: igual ao das outras páginas (comentários no painel.html) -->
   <header class="cabecalho">
     <div class="cabecalho__esquerda">
       <button class="menu-botao" type="button"
@@ -69,12 +77,12 @@
 
       <nav id="menu-navegacao" class="menu" aria-label="Navegação rápida">
         <ul class="menu__lista">
-          <li><a href="index.html" class="menu__link">Página inicial</a></li>
+          <li><a href="painel.html" class="menu__link">Página inicial</a></li>
           <li><a href="pastas.html" class="menu__link">Eventos</a></li>
         </ul>
       </nav>
 
-      <a href="index.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
+      <a href="painel.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
         <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
         <span class="marca__textos" aria-hidden="true">
           <span class="marca__nome">Constela</span>
@@ -97,7 +105,7 @@
 
       <nav class="trilha" aria-label="Você está em">
         <ol>
-          <li><a href="index.html">Página inicial</a></li>
+          <li><a href="painel.html">Página inicial</a></li>
           <li><a href="pastas.html">Pastas dos eventos</a></li>
           <li><a href="pastas.html" id="trilha-evento">Evento</a></li>
           <li aria-current="page" id="trilha-estrutura">Estrutura do evento</li>
@@ -140,7 +148,7 @@
             </button>
             <button type="button" class="botao" id="botao-exportar">
               <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-              Baixar PDF
+              Exportar
             </button>
           </div>
         </section>
@@ -153,6 +161,12 @@
             <button type="button" class="botao botao--pequeno" id="botao-avancar"></button>
           </div>
         </section>
+
+        <!-- Aparece só ao consultar uma fase que já passou -->
+        <div class="fase-vista" id="fase-vista-aviso" role="status" hidden>
+          <p id="fase-vista-texto"></p>
+          <button type="button" class="botao botao--pequeno" id="fase-vista-sair"></button>
+        </div>
 
         <!-- ===== SERVIÇOS ===== -->
         <div class="estrutura-barra">
@@ -169,6 +183,11 @@
           </fieldset>
         </div>
 
+        <!-- A fase consultada, só para leitura -->
+        <div class="bloco" id="fase-vista-conteudo" hidden></div>
+
+        <!-- Tudo o que é da fase atual e dá para editar -->
+        <div id="estrutura-editavel">
         <!-- O JavaScript desenha um cartão para cada bloco -->
         <div id="lista-blocos"></div>
 
@@ -181,7 +200,7 @@
         <!-- ===== RESUMO ===== -->
         <section class="bloco" aria-labelledby="titulo-resumo">
           <h2 class="secao-titulo" id="titulo-resumo">Resumo interno</h2>
-          <p class="janela__dica">Só a equipe vê esta parte. Ela não sai em nenhum PDF.</p>
+          <p class="janela__dica">Só a equipe vê esta parte. Ela não sai em nenhum PDF ou Excel.</p>
           <div class="bloco__rolagem">
             <table class="tabela-resumo">
               <thead>
@@ -199,9 +218,11 @@
               <dt>Comissão da agência <span id="campo-comissao"></span>%</dt><dd id="total-comissao-agencia"></dd>
             </div>
             <div class="bloco__conta"><dt>Total do cliente</dt><dd id="total-cliente"></dd></div>
+            <div class="bloco__conta" id="linha-terceiros" hidden><dt>Pago por terceiros (fora do total do cliente)</dt><dd id="total-terceiros"></dd></div>
             <div class="bloco__conta"><dt>Custo dos fornecedores</dt><dd id="total-fornecedor"></dd></div>
+            <div class="bloco__conta"><dt>Markup (recebido − fornecedor)</dt><dd id="total-markup"></dd></div>
             <div class="bloco__conta"><dt>Comissões a receber</dt><dd id="total-comissoes"></dd></div>
-            <div class="bloco__conta bloco__conta--total"><dt>Resultado da agência</dt><dd id="total-resultado"></dd></div>
+            <div class="bloco__conta bloco__conta--total"><dt>Lucro com comissão</dt><dd id="total-resultado"></dd></div>
           </dl>
           <p class="texto-alerta previa-aviso" id="resumo-aviso" aria-live="polite"></p>
         </section>
@@ -217,6 +238,7 @@
             </table>
           </div>
         </section>
+        </div>
       </div>
 
       <p class="aviso-vazio" id="estrutura-nao-encontrada" hidden>
@@ -249,8 +271,8 @@
       <h2 class="janela__titulo" id="janela-dados-titulo">Dados gerais</h2>
       <label for="dg-nome" class="janela__rotulo">Nome desta estrutura</label>
       <input id="dg-nome" name="nome" class="janela__campo janela__campo--normal" autocomplete="off" type="text" maxlength="60" aria-describedby="dg-nome-dica">
-      <p class="janela__dica" id="dg-nome-dica">Aparece no cartão do evento e no nome do arquivo PDF.</p>
-      <p class="janela__dica">Os dados abaixo aparecem no topo do PDF. Cliente, nome e número do evento vêm do cadastro.</p>
+      <p class="janela__dica" id="dg-nome-dica">Aparece no cartão do evento e no nome do arquivo exportado.</p>
+      <p class="janela__dica">Os dados abaixo aparecem no topo do arquivo exportado. Cliente, nome e número do evento vêm do cadastro.</p>
       <div class="janela__grade">
         <div>
           <label for="dg-cnpj" class="janela__rotulo">CNPJ/CPF</label>
@@ -319,15 +341,24 @@
 
       <div class="janela__acoes">
         <button type="submit" value="fechar" class="botao botao--secundario">Fechar</button>
-        <button type="button" class="botao" id="previa-exportar">Baixar PDF</button>
+        <button type="button" class="botao" id="previa-exportar">Exportar</button>
       </div>
     </form>
   </dialog>
 
-  <!-- ===== JANELA: BAIXAR PDF ===== -->
+  <!-- ===== JANELA: EXPORTAR (PDF ou Excel) ===== -->
   <dialog class="janela" id="janela-exportar" aria-labelledby="janela-exportar-titulo">
     <form method="dialog" id="form-exportar">
-      <h2 class="janela__titulo" id="janela-exportar-titulo">Baixar PDF</h2>
+      <h2 class="janela__titulo" id="janela-exportar-titulo">Exportar</h2>
+      <fieldset class="alternador alternador--formato">
+        <legend class="visualmente-oculto">Formato do arquivo</legend>
+        <label class="alternador__opcao">
+          <input type="radio" name="formato" value="pdf" checked><span>PDF</span>
+        </label>
+        <label class="alternador__opcao">
+          <input type="radio" name="formato" value="excel"><span>Excel</span>
+        </label>
+      </fieldset>
       <div class="opcoes-exportar" role="radiogroup" aria-label="Quais valores">
         <label class="opcao-cartao">
           <input type="radio" name="modo" value="cliente" checked>

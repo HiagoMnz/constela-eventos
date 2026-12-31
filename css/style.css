@@ -37,6 +37,10 @@
                                  O #E0A43A puro tem pouco contraste
                                  sobre fundo claro (difícil de ler);
                                  este tom passa no teste de leitura. */
+  --estrela-no-escuro: var(--estrela);  /* destaque como TEXTO sobre a Noite */
+  --sobre-estrela:     var(--noite);    /* TEXTO em cima do destaque        */
+  /* As cores acima são trocadas pelo js/agencia.js quando a
+     agência de quem entrou tem cores próprias. */
   --branco:         #FFFFFF;  /* fundo dos cartões                      */
   --cinza-texto:    #5B5E73;  /* textos comuns                          */
   --erro:           #B3261E;  /* mensagens de erro                      */
@@ -205,6 +209,27 @@ h3 { color: var(--estrela-escura); }
   padding-left: 0.1em;
 }
 
+/* Logo e nome de outra agência (js/agencia.js). O fundo branco
+   garante que qualquer logo apareça no cabeçalho escuro. */
+.marca__logo {
+  height: calc(46px * var(--tamanho));
+  max-width: calc(140px * var(--tamanho));
+  object-fit: contain;
+  padding: 4px;
+  border-radius: 8px;
+  background-color: var(--branco);
+}
+
+.marca__nome--agencia {
+  max-width: 11em;
+  font-size: calc(1.2rem * var(--tamanho));
+  line-height: 1.1;
+}
+
+.marca--grande .marca__nome--agencia {
+  font-size: 2rem;
+}
+
 /* Versão negativa (fundo escuro): texto em Linho */
 .marca--negativa {
   color: var(--linho);
@@ -225,7 +250,7 @@ h3 { color: var(--estrela-escura); }
 
 /* :hover = quando o mouse passa por cima */
 .cabecalho__email:hover {
-  color: var(--estrela);
+  color: var(--estrela-no-escuro);
 }
 
 .cabecalho__usuario {
@@ -469,7 +494,7 @@ button:focus-visible {
 
 .calendario__seta:hover {
   background-color: rgba(244, 241, 234, 0.12);  /* Linho bem transparente */
-  color: var(--estrela);
+  color: var(--estrela-no-escuro);
 }
 
 .calendario__seta svg {
@@ -521,7 +546,7 @@ button:focus-visible {
    colocada pelo JavaScript. */
 .calendario__tabela td.hoje .calendario__dia {
   background-color: var(--estrela);
-  color: var(--noite);       /* texto escuro no dourado = boa leitura */
+  color: var(--sobre-estrela);       /* texto escuro no dourado = boa leitura */
   font-weight: 700;
 }
 
@@ -666,11 +691,11 @@ button:focus-visible {
 
 .calendario__balao-item:hover .calendario__balao-acao,
 .calendario__balao-item:focus-visible .calendario__balao-acao {
-  color: var(--estrela);
+  color: var(--estrela-no-escuro);
 }
 
 .calendario__balao-item strong {
-  color: var(--estrela);     /* dourado sobre Noite: ótimo contraste */
+  color: var(--estrela-no-escuro);     /* dourado sobre Noite: ótimo contraste */
   font-size: 0.78rem;
   letter-spacing: 0.03em;
 }
@@ -705,7 +730,7 @@ button:focus-visible {
   padding: 14px 32px;
   border-radius: 999px;      /* valor alto = formato de "pílula" */
   background-color: var(--estrela);
-  color: var(--noite);       /* Noite sobre Estrela: contraste alto */
+  color: var(--sobre-estrela);       /* Noite sobre Estrela: contraste alto */
   font-weight: 700;
   font-size: 1.05rem;
   box-shadow: 0 6px 16px rgba(224, 164, 58, 0.35);
@@ -1337,6 +1362,18 @@ button.botao--secundario {
   transition: opacity 0.2s, background-color 0.2s;
 }
 
+/* O lápis das pastas: igual ao "×", à esquerda dele */
+.cartao__editar {
+  right: 50px;
+  display: grid;
+  place-items: center;
+}
+
+.cartao__editar svg {
+  width: 15px;
+  height: 15px;
+}
+
 /* Mostra o "×" ao passar o mouse OU ao navegar com Tab
    (:focus-within = algum elemento DENTRO do cartão tem foco) */
 .cartao:hover .cartao__excluir,
@@ -1347,6 +1384,10 @@ button.botao--secundario {
 .cartao__excluir:hover {
   background-color: var(--erro);
   color: var(--branco);
+}
+
+.cartao__editar:hover {
+  background-color: var(--noite);   /* editar não é perigoso: sem vermelho */
 }
 
 /* Em telas de toque não existe "passar o mouse":
@@ -1507,7 +1548,7 @@ button.botao--secundario {
   padding: 2px 8px;
   border-radius: 999px;
   background-color: var(--estrela);
-  color: var(--noite);
+  color: var(--sobre-estrela);
   font-size: 0.7rem;
   font-weight: 700;
   font-style: normal;
@@ -1628,7 +1669,7 @@ button.botao--secundario {
   height: 38px;
   border-radius: 50%;
   background-color: var(--estrela);
-  color: var(--noite);
+  color: var(--sobre-estrela);
   font-weight: 700;
 }
 
@@ -1701,6 +1742,19 @@ button.botao--secundario {
 .quarto__obs {
   font-size: 0.85rem;
   font-style: italic;
+}
+
+.quarto__terceiros {
+  padding: 8px 12px;
+  border-left: 3px solid var(--estrela);
+  background-color: #FDF6E9;
+  color: var(--noite);
+  font-size: 0.85rem;
+  list-style: none;
+}
+
+.quarto__terceiro-alerta {
+  display: block;
 }
 
 .quarto__valores {
@@ -1974,6 +2028,50 @@ textarea.janela__campo {
 }
 
 
+/* --- Pagamentos de terceiros (janela do quarto) --- */
+.terceiros {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+  list-style: none;
+}
+
+.terceiro {
+  display: grid;
+  grid-template-columns: 1fr 1fr 130px 36px;
+  gap: 0 10px;
+  align-items: end;
+  padding: 6px 14px 14px;
+  border-radius: 12px;
+  background-color: #FAF8F3;
+}
+
+.terceiro__campo[hidden] {
+  display: none;
+}
+
+.terceiro__campo .janela__rotulo {
+  display: block;
+}
+
+.terceiro__campo .janela__campo {
+  padding: 8px 10px;
+  background-color: var(--branco);
+}
+
+.terceiro__campo--observacao,
+.terceiro__resultado {
+  grid-column: 1 / -1;
+}
+
+.terceiro__resultado {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+
 /* --- Prévia --- */
 .previa-topo {
   display: flex;
@@ -2080,6 +2178,21 @@ textarea.janela__campo {
   display: block;            /* um hóspede por linha */
 }
 
+.tabela-previa__nota {
+  min-width: 220px;
+  font-size: 0.75rem;
+  color: var(--estrela-escura);
+}
+
+.tabela-previa--curta {
+  min-width: 0;
+}
+
+/* "pre-line" respeita as quebras de linha (\n) do texto */
+.tabela-previa__linhas {
+  white-space: pre-line;
+}
+
 .tabela-previa__nomes .etiqueta {
   display: inline-block;
 }
@@ -2120,7 +2233,7 @@ textarea.janela__campo {
 }
 
 .previa-totais__linha--destaque dd {
-  color: var(--estrela);
+  color: var(--estrela-no-escuro);
   font-size: 1.1rem;
 }
 
@@ -2132,6 +2245,130 @@ textarea.janela__campo {
 
 
 /* --- Exportar: opções em cartões --- */
+/* PDF | Excel: a escolha do formato, no alto da janela */
+.alternador--formato {
+  width: fit-content;
+  margin-bottom: 16px;
+}
+
+.bolinhas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  min-height: 48px;            /* não pula quando a porcentagem aparece */
+}
+
+.bolinhas__opcao {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.bolinhas__opcao input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--estrela-escura);
+}
+
+.bolinhas__campo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bolinhas__campo[hidden] { display: none; }
+
+.bolinhas__campo .janela__campo { width: 110px; }
+
+/* Resumo financeiro (resumo-financeiro.js) */
+.evento-topo__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.financeiro {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.financeiro__item {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--linho);
+}
+
+.financeiro__item dt {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.financeiro__item dd { margin: 0; }
+
+.financeiro__valor {
+  color: var(--noite);
+  font-size: 1.2rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.financeiro__detalhe { font-size: 0.8rem; }
+
+.financeiro__item--lucro { background: var(--noite); }
+
+.financeiro__item--lucro dt,
+.financeiro__item--lucro dd { color: var(--branco); }
+
+.tabela-resumo .financeiro__grupo th { color: var(--estrela-escura); }
+
+.tabela-resumo .financeiro__subtotal > *,
+.tabela-resumo tfoot tr > * { font-weight: 700; }
+
+/* A mesma escolha, menor, em cada bloco da Estrutura */
+.bolinhas--bloco {
+  min-height: 40px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  gap: 8px 18px;
+  font-size: 0.85rem;
+}
+
+.bolinhas__titulo { font-weight: 600; }
+
+/* Ligação do bloco Hospedagem com a Rooming List */
+.elo-rooming {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 14px;
+  font-size: 0.85rem;
+}
+.elo-rooming:empty { display: none; }
+.elo-rooming select { width: auto; max-width: 100%; }
+.elo-rooming__texto { margin: 0; font-weight: 600; }
+.elo-rooming__detalhe {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+}
+/* A linha à esquerda chama atenção sem depender só da cor: o texto já diz */
+.elo-rooming--diferente {
+  padding: 8px 12px;
+  border-left: 3px solid var(--estrela);
+  background: rgba(184, 134, 47, 0.08);
+}
+
+.bolinhas--bloco .celula {
+  width: 72px;
+  text-align: right;
+}
+
 .opcoes-exportar {
   display: flex;
   flex-direction: column;
@@ -2245,7 +2482,7 @@ textarea.janela__campo {
 .tabela-exemplo th:nth-child(1),
 .tabela-exemplo th:nth-child(4) {
   background-color: var(--estrela);
-  color: var(--noite);
+  color: var(--sobre-estrela);
 }
 
 .tabela-exemplo td {
@@ -2316,6 +2553,19 @@ textarea.janela__campo {
     grid-template-columns: 1fr 80px;
   }
 
+  .terceiro {
+    grid-template-columns: 1fr 36px;
+  }
+
+  .terceiro__campo {
+    grid-column: 1 / -1;
+  }
+
+  /* Quantidade e lixeira ficam lado a lado */
+  .terceiro__campo--diarias {
+    grid-column: 1;
+  }
+
   .rooming-topo__acoes,
   .rooming-barra__acoes {
     width: 100%;
@@ -2351,7 +2601,7 @@ textarea.janela__campo {
 .cabecalho__sair:hover {
   background-color: var(--estrela);
   border-color: var(--estrela);
-  color: var(--noite);
+  color: var(--sobre-estrela);
 }
 
 
@@ -2476,7 +2726,7 @@ textarea.janela__campo {
 }
 
 .alternador__opcao input:checked + span b {
-  color: var(--estrela);
+  color: var(--estrela-no-escuro);
 }
 
 .tabela-usuarios__nome {
@@ -2581,36 +2831,8 @@ textarea.janela__campo {
 }
 
 
-/* ============================================================
-   FAIXA DO MODO DEMONSTRAÇÃO (demo.js)
-   ============================================================ */
-.faixa-demo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 16px;
-  padding: 8px 16px;
-  background: #fff3d6;
-  color: #1b1f3b;
-  font-size: 0.875rem;
-  text-align: center;
-}
-
-.faixa-demo__botao {
-  padding: 4px 8px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-
 /* ------------------------------------------------------------
-   17. ESTRUTURA DO EVENTO (estrutura.html)
+   16. ESTRUTURA DO EVENTO (estrutura.html)
    ------------------------------------------------------------ */
 
 /* --- Fases: Proposta → Estrutura → Fechamento --- */
@@ -2631,7 +2853,11 @@ textarea.janela__campo {
 }
 
 .fases__item {
+  display: block;
   padding: 8px 18px;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
   border: 2px solid #E2DCCD;
   border-radius: 999px;
   font-weight: 600;
@@ -2651,6 +2877,32 @@ textarea.janela__campo {
   background-color: var(--noite);
   color: var(--linho);
 }
+
+button.fases__item { cursor: pointer; }
+button.fases__item:hover { border-color: var(--noite); }
+
+/* A fase que está sendo consultada */
+.fases__item--vista { background-color: rgba(224, 164, 58, 0.18); }
+
+/* Consultando outra fase: a atual fica só com o contorno */
+button.fases__item--atual {
+  background-color: transparent;
+  color: var(--noite);
+}
+
+.fase-vista {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 12px 16px;
+  border-left: 4px solid var(--estrela);
+  border-radius: 8px;
+  background-color: var(--branco);
+}
+.fase-vista[hidden], .fases__acoes[hidden] { display: none; }
 
 .fases__acoes {
   display: flex;
@@ -2693,20 +2945,52 @@ textarea.janela__campo {
   box-shadow: var(--sombra);
 }
 
+/*
+  FAIXA: título com fundo na cor principal da agência e escrita na
+  cor de destaque, para separar as partes de uma tela. O agencia.js
+  clareia a escrita quando as duas cores não dão boa leitura.
+  Uso: <h3 class="faixa">Pagamento</h3>
+*/
+.faixa {
+  margin: 24px 0 14px;
+  padding: 9px 14px;
+  border-radius: 8px;
+  background-color: var(--noite);
+  color: var(--estrela-no-escuro);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* No topo do bloco, a faixa vai até as bordas do cartão */
 .bloco__topo {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: 10px 16px;
+  margin: -24px -24px 16px;
+  padding: 10px 24px;
+  border-radius: var(--raio) var(--raio) 0 0;
 }
 
 .bloco__topo .bloco__titulo {
   flex: 1 1 220px;
   width: auto;
-  font-size: 1.15rem;
+  background-color: transparent;
+  border-color: transparent;
+  color: inherit;
+  font-size: 1.2rem;
   font-weight: 700;
+  margin-left: -9px;               /* alinha a letra com o resto do bloco */
 }
+
+/* A linha embaixo mostra que o título pode ser editado */
+.bloco__topo .bloco__titulo:hover { border-bottom-color: currentColor; }
+
+.bloco__topo .bloco__titulo:focus,
+.bloco__topo .celula:focus,
+.bloco__topo .botao-icone:focus-visible { outline: 2px solid var(--estrela-no-escuro); }
+
+.bloco__topo .botao-icone:not(:hover) { color: inherit; }
 
 .bloco__fornecedor {
   display: flex;
@@ -2786,7 +3070,7 @@ textarea.janela__campo {
 }
 
 .bloco__conta--total dd {
-  color: var(--estrela);
+  color: var(--estrela-no-escuro);
 }
 
 /* --- Campos dentro da tabela: discretos, como células do Excel --- */
@@ -2814,6 +3098,9 @@ textarea.janela__campo {
   display: block;
   resize: vertical;
 }
+
+/* Na tabela, o campo cresce com o texto (navegadores novos) */
+.planilha .celula--longo { field-sizing: content; }
 
 .planilha {
   width: 100%;
@@ -2854,6 +3141,22 @@ textarea.janela__campo {
 /* Espaço entre uma sala e a próxima (depois da última linha extra) */
 .planilha__extra:has(+ tr:not(.planilha__extra)) td {
   padding-bottom: 16px;
+}
+
+/* Balão com o valor do outro lado (estrutura.js, ligarDicaDeValor) */
+.dica-valor {
+  position: fixed;             /* fora da tabela, para ela não cortar */
+  z-index: 50;
+  padding: 4px 10px;
+  border: 1px solid var(--estrela);
+  border-radius: 8px;
+  background: var(--linho);
+  color: var(--noite);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: var(--sombra);
+  pointer-events: none;        /* o mouse passa através dele */
 }
 
 .planilha__conta {
@@ -2927,6 +3230,94 @@ textarea.janela__campo {
   white-space: normal;
 }
 
+/* Fotos das salas e dos quartos (editor, consulta e prévia) */
+.bloco__imagens { margin: 8px 0 20px; }
+
+.fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 20px;
+  margin: 12px 0;
+  align-items: start;
+}
+
+.foto { margin: 0; }
+
+.foto__imagem {
+  display: block;
+  width: 100%;
+  height: auto;                    /* a altura vem da proporção do quadro (estrutura-imagens.js) */
+  border-radius: 8px;
+  background-color: var(--linho);
+}
+
+.foto__falta {
+  display: grid;
+  place-items: center;
+  height: 165px;
+  border-radius: 8px;
+  background-color: var(--linho);
+  font-size: 0.85rem;
+}
+
+.foto__acoes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.foto__acoes .celula { flex: 1; min-width: 0; }
+
+.foto__ajustes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.foto__opcao {
+  min-width: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.foto__opcao .celula { margin-top: 4px; font-weight: 400; }
+
+.foto__opcao--larga { grid-column: 1 / -1; }
+
+.foto__opcao input[type="range"] {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  accent-color: var(--estrela-escura);
+}
+
+/* Prévia e consulta: as mesmas linhas do PDF e do Excel */
+.galeria {
+  display: grid;
+  gap: 16px;
+  margin: 12px 0;
+}
+
+.galeria__linha {
+  --espaco: 16px;
+  display: flex;
+  justify-content: center;
+  gap: var(--espaco);
+}
+
+.galeria__linha .foto {
+  flex: 0 0 calc((100% - var(--espaco) * (var(--por-linha) - 1)) / var(--por-linha));
+  min-width: 0;
+}
+
+.foto__legenda {
+  margin-top: 6px;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
 .previa-bloco__obs {
   margin-top: 8px;
   font-size: 0.85rem;
@@ -2973,6 +3364,11 @@ textarea.janela__campo {
     padding: 16px;
   }
 
+  .bloco__topo {
+    margin: -16px -16px 16px;
+    padding: 10px 16px;
+  }
+
   .bloco__rodape {
     grid-template-columns: 1fr;
     gap: 16px;
@@ -2981,7 +3377,7 @@ textarea.janela__campo {
 
 
 /* ------------------------------------------------------------
-   18. MALHA AÉREA (malha.html)
+   17. MALHA AÉREA (malha.html)
    ------------------------------------------------------------ */
 
 /* A tabela tem muitas colunas: a página usa mais largura */
@@ -3017,7 +3413,8 @@ textarea.janela__campo {
 }
 
 /* A tabela rola dentro do quadro, com o cabeçalho sempre visível */
-#malha-tabela {
+#malha-tabela,
+.tabela-rolagem--alta {
   max-height: 75vh;
   overflow: auto;
 }
@@ -3028,6 +3425,11 @@ textarea.janela__campo {
   border-collapse: collapse;
   font-size: 0.85rem;
   text-align: left;
+}
+
+/* Aba Geral: chegada e saída lado a lado pedem mais largura */
+.tabela-malha:has([data-coluna="quandoIn"]) {
+  min-width: 1450px;
 }
 
 .tabela-malha thead th {
@@ -3051,7 +3453,7 @@ textarea.janela__campo {
 }
 
 .tabela-malha__ordenar:hover {
-  color: var(--estrela);
+  color: var(--estrela-no-escuro);
 }
 
 /* O contorno do foco ficaria cortado pela borda da tabela */
@@ -3311,7 +3713,553 @@ textarea.janela__campo {
 
 
 /* ------------------------------------------------------------
-   19. CELULAR: LISTAS EM CARTÕES E TUDO ALINHADO
+   AGÊNCIAS, CONFIGURAÇÕES E CONVITES
+   ------------------------------------------------------------ */
+.quadro {
+  margin-top: 24px;
+  padding: 24px;
+  background-color: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.quadro__titulo {
+  font-size: 1.15rem;
+  margin-bottom: 6px;
+}
+
+.quadro__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.quadro__linha > div {
+  flex: 1 1 220px;
+}
+
+.quadro__ajuda {
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: var(--cinza-texto);
+}
+
+.convites__lista {
+  list-style: none;
+  margin-top: 12px;
+}
+
+.convites__lista li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--linho);
+}
+
+/* E-mail comprido quebra em duas linhas em vez de alargar a página */
+.convites__lista li > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.configuracoes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.configuracoes__cor {
+  width: 72px;
+  height: 44px;
+  padding: 4px;
+  border: 2px solid #E2DCCD;
+  border-radius: 10px;
+  background-color: var(--branco);
+  cursor: pointer;
+}
+
+.configuracoes__amostra {
+  margin-top: 12px;
+  overflow: hidden;
+  border: 1px solid #E2DCCD;
+  border-radius: 12px;
+  background-color: var(--linho);
+}
+
+.configuracoes__topo {
+  padding: 12px 16px;
+  background-color: var(--noite);
+  border-bottom: 3px solid var(--estrela);
+}
+
+.configuracoes__corpo {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 20px 16px;
+}
+
+.configuracoes__corpo strong { color: var(--noite); font-size: 1.2rem; }
+.configuracoes__slogan { font: italic 1rem/1.4 var(--fonte-marca); color: var(--cinza-texto); overflow-wrap: anywhere; }
+.configuracoes__corpo :empty { display: none; }
+.configuracoes__corpo strong, .configuracoes__corpo em { overflow-wrap: anywhere; }
+.configuracoes__corpo em { color: var(--estrela-escura); font-style: normal; font-weight: 600; }
+
+@media (max-width: 768px) {
+  .configuracoes { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* --- Simulação (js/simulacao.js) --- */
+.faixa-simulacao {
+  position: fixed;
+  inset: auto 0 0 0;         /* presa embaixo, de lado a lado */
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 20px;
+  padding: 10px 16px;
+  background-color: #FFF3C4;
+  border-top: 2px solid #8A6100;
+  color: #3D2C00;
+  font-size: 0.9rem;
+}
+
+.faixa-simulacao select {
+  max-width: 260px;
+  padding: 6px 8px;
+  font: inherit;
+  border: 1px solid #8A6100;
+  border-radius: 8px;
+  background-color: var(--branco);
+}
+
+.faixa-simulacao a,
+.faixa-simulacao button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Espaço para a faixa não cobrir o fim da página nem os avisos */
+.com-simulacao { padding-bottom: 64px; }
+.com-simulacao .aviso-sistema { bottom: 84px; }
+
+.simulacao { max-width: 760px; }
+
+.simulacao__passos {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0;
+  padding-left: 44px;
+}
+
+@media (max-width: 768px) {
+  .com-simulacao { padding-bottom: 150px; }
+  .com-simulacao .aviso-sistema { bottom: 170px; }
+}
+
+
+/* ------------------------------------------------------------
+   17b. REGISTRO DE CONTATOS E LISTA DE VENDAS
+   (contatos.html e vendas.html; a tabela é a mesma da malha)
+   ------------------------------------------------------------ */
+
+/* Etiqueta da situação. A cor ajuda, mas o texto já diz tudo */
+.situacao {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background-color: var(--linho);
+  color: var(--noite);
+  font-weight: 600;
+}
+
+.situacao--fechado,
+.situacao--pago {
+  background-color: #DDF0E1;
+  color: #14532D;
+}
+
+.situacao--retornar,
+.situacao--a-receber {
+  background-color: #FBE9C6;
+  color: #5F420C;
+}
+
+.situacao--cancelado,
+.situacao--reembolsado {
+  background-color: #F8DEDC;
+  color: #8C1D18;
+}
+
+.tabela-malha__acoes {
+  text-align: right;
+}
+
+.tabela-malha__acoes .botao--pequeno {
+  margin-right: 6px;
+  box-shadow: none;
+}
+
+.tabela-malha__acoes > * {
+  vertical-align: middle;
+}
+
+/* --- Resumo das vendas --- */
+.resumo-vendas {
+  margin-bottom: 20px;
+}
+
+.resumo-vendas summary {
+  margin-bottom: 10px;
+  color: var(--noite);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.resumo-vendas__blocos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.resumo-vendas__blocos .tabela-rolagem {
+  max-height: 320px;
+  overflow: auto;
+}
+
+.resumo-vendas__tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.resumo-vendas__tabela th,
+.resumo-vendas__tabela td {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--linho);
+  color: var(--noite);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.resumo-vendas__tabela th:first-child {
+  text-align: left;
+  white-space: normal;
+}
+
+/* --- Janela da venda --- */
+.pagamento {
+  padding-bottom: 8px;
+}
+
+.pagamento + .pagamento {
+  border-top: 1px solid #E2DCCD;
+}
+
+.pagamento__abrir {
+  margin-right: 12px;
+  color: var(--estrela-escura);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* --- Janela "Produtos deste evento" --- */
+.produtos {
+  max-height: 34vh;
+  margin: 12px 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.produtos__item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--linho);
+}
+
+.produtos__textos {
+  flex: 1;
+  min-width: 0;
+  color: var(--noite);
+  overflow-wrap: anywhere;
+}
+
+.produtos__valor,
+.produtos__descricao {
+  display: block;
+  color: var(--cinza-texto);
+  font-size: 0.88rem;
+}
+
+.produtos__item-pedido {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.produtos__faixa {
+  display: grid;
+  grid-template-columns: 1fr 110px auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+
+/* ------------------------------------------------------------
+   17B. CREDENCIAMENTO (credenciamento.html)
+   ------------------------------------------------------------ */
+.tabela-credenciamento {
+  min-width: 0;
+}
+
+.tabela-credenciamento tbody td,
+.tabela-credenciamento .tabela-malha__nome {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+.situacao--chegou,
+.situacao--confirmou {
+  background-color: #DDF0E1;
+  color: #14532D;
+}
+
+.atender__dados {
+  margin-bottom: 14px;
+}
+
+.atender__chegada {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+/* Um item por linha: o nome e os botões (um por tamanho) */
+.atender__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--linho);
+}
+
+/* Com tamanhos, o nome fica em cima e os botões começam na esquerda */
+.atender__item:has(.atender__opcao ~ .atender__opcao) .atender__nome {
+  flex-basis: 100%;
+}
+
+.atender__nome {
+  flex: 1 1 120px;
+  font-weight: 600;
+  color: var(--noite);
+}
+
+.atender__opcao {
+  min-width: 76px;
+  min-height: 48px;          /* tamanho bom para o dedo */
+  padding: 6px 12px;
+  border: 2px solid #E2DCCD;
+  border-radius: 10px;
+  background-color: var(--branco);
+  color: var(--noite);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.atender__opcao small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.atender__opcao[aria-pressed="true"] {
+  border-color: #1E7A3E;
+  background-color: #DDF0E1;
+  color: #14532D;
+}
+
+.atender__opcao--prevista {
+  border-color: var(--estrela);
+  border-width: 3px;
+}
+
+.atender__observacao {
+  margin: -6px 0 14px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background-color: #FDF6E9;
+  color: var(--noite);
+}
+
+.atender__tudo {
+  width: 100%;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.atender__recebimento {
+  margin-top: 18px;
+}
+
+.atender__recebimento + .atender__chegada {
+  margin-bottom: 0;
+}
+
+.atender__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.atender__botoes[hidden],
+.atender__chegada[hidden] {
+  display: none;
+}
+
+.atender__botoes .botao {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.atender__motivo {
+  margin-top: 6px;
+}
+
+.confirmar__aviso {
+  margin: 0 0 10px;
+}
+
+/* O QR Code que a pessoa lê para confirmar */
+.confirmar__qr {
+  display: block;
+  width: min(300px, 100%);
+  margin: 0 auto;
+}
+
+.confirmar__qr[hidden] {
+  display: none;
+}
+
+.confirmar__situacao {
+  margin: 10px 0;
+  text-align: center;
+  font-weight: 600;
+}
+
+.confirmar__situacao--ok {
+  padding: 18px;
+  border-radius: 12px;
+  background-color: #DDF0E1;
+  color: #14532D;
+  font-size: 1.1rem;
+}
+
+/* A tela que abre no celular da pessoa (confirmar.html) */
+.confirmacao__dados {
+  margin: 0 0 18px;
+}
+
+.confirmacao__dados div {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--linho);
+}
+
+.confirmacao__dados dt {
+  color: var(--cinza-texto);
+  font-size: 0.85rem;
+}
+
+.confirmacao__dados dd {
+  margin: 0;
+  color: var(--noite);
+  font-size: 1.1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.confirmacao__frase {
+  margin-bottom: 14px;
+  color: var(--noite);
+  font-weight: 600;
+}
+
+.confirmacao__ok {
+  width: 100%;
+  min-height: 54px;
+  font-size: 1.1rem;
+}
+
+.tabela-malha tbody .tabela-malha__resto {
+  padding: 14px;
+  text-align: center;
+}
+
+.itens__tabela {
+  width: 100%;
+  margin-bottom: 18px;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.itens__tabela th,
+.itens__tabela td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--linho);
+  color: var(--noite);
+  text-align: center;
+}
+
+.itens__tabela th:first-child {
+  text-align: left;
+}
+
+.itens__tabela td.texto-alerta {
+  color: var(--erro);
+  font-weight: 700;
+}
+
+.itens__acoes {
+  white-space: nowrap;
+}
+
+.itens__campos {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 0 14px;
+  align-items: end;
+}
+
+.importar__arquivo {
+  display: inline-flex;
+  margin-right: 8px;
+  cursor: pointer;
+}
+
+
+/* ------------------------------------------------------------
+   18. CELULAR: LISTAS EM CARTÕES E TUDO ALINHADO
    Fica no FIM do arquivo de propósito: com a mesma força, a
    regra que vem depois ganha da que vem antes.
    ------------------------------------------------------------ */
@@ -3456,6 +4404,10 @@ textarea.janela__campo {
     justify-content: center;
   }
 
+  .convites__lista .botao-texto {
+    padding: 8px 0;          /* alinhado com o e-mail de cima */
+  }
+
   .adicionar__opcoes {
     right: 0;                /* da mesma largura do botão */
     min-width: 0;
@@ -3478,6 +4430,11 @@ textarea.janela__campo {
   }
 
   .rooming-topo__acoes .botao:not(.botao--secundario) {
+    grid-column: 1 / -1;
+  }
+
+  /* Sobrou um botão sozinho antes do principal: ocupa a linha também */
+  .rooming-topo__acoes .botao--secundario:nth-child(odd):has(+ .botao:not(.botao--secundario)) {
     grid-column: 1 / -1;
   }
 
@@ -3513,6 +4470,16 @@ textarea.janela__campo {
     z-index: 2;              /* por cima do nome e dos outros títulos */
   }
 
+  /* --- Lista de vendas: o resumo cabe na tela --- */
+  .resumo-vendas__tabela {
+    font-size: 0.78rem;
+  }
+
+  .resumo-vendas__tabela th,
+  .resumo-vendas__tabela td {
+    padding: 7px 5px;
+  }
+
   /* --- Estrutura: campos de número não encolhem até sumir --- */
   .planilha .celula--numero {
     min-width: 72px;
@@ -3531,6 +4498,7 @@ textarea.janela__campo {
   }
 
   .fases__item {
+    width: 100%;
     padding: 8px 2px;
     font-size: 0.82rem;
     text-align: center;
@@ -3566,5 +4534,112 @@ textarea.janela__campo {
 
   .opcoes__nova .botao {
     padding: 8px 14px;
+  }
+
+  /* Item do produto: nome em cima, opções embaixo */
+  .produtos__item-pedido {
+    grid-template-columns: 1fr auto;
+    margin-bottom: 16px;
+  }
+
+  .produtos__item-pedido input:last-of-type {
+    grid-row: 2;
+  }
+
+  /* --- Credenciamento: cada pessoa vira um cartão ---
+     nome (na largura toda)
+     cpf        | nascimento
+     chegada    | o que pegou
+     botões     (na largura toda) */
+  .tabela-rolagem:has(> .tabela-credenciamento) {
+    max-height: none;
+    overflow: visible;
+    background: none;
+    box-shadow: none;
+  }
+
+  .tabela-credenciamento,
+  .tabela-credenciamento tbody {
+    display: block;
+  }
+
+  .tabela-credenciamento thead {
+    display: none;
+  }
+
+  .tabela-credenciamento tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-bottom: 12px;
+    padding: 14px 16px;
+    background-color: var(--branco);
+    border-radius: var(--raio);
+    box-shadow: var(--sombra);
+  }
+
+  .tabela-credenciamento tbody td,
+  .tabela-credenciamento tbody .tabela-malha__nome {
+    position: static;
+    max-width: none;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+  }
+
+  .tabela-credenciamento tbody .tabela-malha__nome,
+  .tabela-credenciamento tbody .tabela-malha__acoes {
+    flex: 1 0 100%;
+  }
+
+  .tabela-credenciamento tbody .tabela-malha__nome {
+    font-size: 1.05rem;
+    overflow-wrap: anywhere;
+  }
+
+  .tabela-credenciamento td:empty {
+    display: none;
+  }
+
+  .tabela-credenciamento .tabela-credenciamento__nascimento::before {
+    content: "Nasc. ";
+    color: var(--cinza-texto);
+  }
+
+  .tabela-credenciamento tbody .tabela-malha__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .tabela-credenciamento .botao-chegada {
+    flex: 1;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .itens__tabela {
+    font-size: 0.8rem;
+  }
+
+  .itens__tabela th,
+  .itens__tabela td {
+    padding: 8px 2px;
+  }
+
+  .itens__acoes .botao-icone {
+    width: 32px;
+    height: 36px;
+    padding: 6px;
+  }
+
+  .itens__campos {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .itens__campos > :first-child {
+    grid-column: 1 / -1;
   }
 }

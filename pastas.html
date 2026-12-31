@@ -42,7 +42,9 @@
   <script src="js/vendor/supabase.js" defer></script>
   <script src="js/config.js" defer></script>
   <script src="js/demo.js" defer></script>
+  <script src="js/simulacao.js" defer></script>
   <script src="js/sessao.js" defer></script>
+  <script src="js/agencia.js" defer></script>
   <script src="js/comum.js" defer></script>
   <script src="js/dados.js" defer></script>
   <script src="js/pastas.js" defer></script>
@@ -54,7 +56,7 @@
 
   <!--
     HEADER: igual ao da página inicial (os comentários
-    explicando cada parte estão no index.html).
+    explicando cada parte estão no painel.html).
     Sem React, cada página HTML precisa ter sua própria cópia
     do header. Mais pra frente vamos ver formas de evitar
     essa repetição.
@@ -72,12 +74,12 @@
 
       <nav id="menu-navegacao" class="menu" aria-label="Navegação rápida">
         <ul class="menu__lista">
-          <li><a href="index.html" class="menu__link">Página inicial</a></li>
+          <li><a href="painel.html" class="menu__link">Página inicial</a></li>
           <li><a href="pastas.html" class="menu__link" aria-current="page">Eventos</a></li>
         </ul>
       </nav>
 
-      <a href="index.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
+      <a href="painel.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
         <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
         <span class="marca__textos" aria-hidden="true">
           <span class="marca__nome">Constela</span>
@@ -106,7 +108,7 @@
       -->
       <nav class="trilha" aria-label="Você está em">
         <ol>
-          <li><a href="index.html">Página inicial</a></li>
+          <li><a href="painel.html">Página inicial</a></li>
           <li aria-current="page">Pastas dos eventos</li>
         </ol>
       </nav>
@@ -244,7 +246,7 @@
                required inputmode="numeric" pattern="[0-9]*" maxlength="6"
                autocomplete="off" placeholder="Ex.: 0194">
         <!-- aria-hidden: o leitor de tela não precisa ler o "E" solto -->
-        <span class="campo-sufixo__texto" aria-hidden="true">E</span>
+        <span class="campo-sufixo__texto" id="sufixo-numero" aria-hidden="true">E</span>
       </div>
 
       <label for="campo-cliente" class="janela__rotulo">Nome do cliente</label>

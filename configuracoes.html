@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  CONSTELA EVENTOS — Configurações da agência (só ADMINISTRADOR)
+  ------------------------------------------------------------
+  O administrador escolhe nome, logo, cores, e-mail e as letras
+  do número do evento. Vale para todas as telas e PDFs da
+  agência DELE. A amostra mostra o resultado antes de salvar.
+  ============================================================
+-->
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Constela Eventos — nome, logo e cores da agência.">
+  <title>Configurações | Constela Eventos</title>
+
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+
+  <!--
+    FONTES DA MARCA (Google Fonts)
+    - preconnect: "adianta" a conexão com o servidor das fontes,
+      para elas carregarem mais rápido.
+    - O link baixa a Fraunces (marca) e a Inter (textos).
+    - display=swap: enquanto a fonte não chega, o texto aparece
+      com uma fonte reserva (a página não fica em branco).
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+
+  <script src="js/vendor/supabase.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/demo.js" defer></script>
+  <script src="js/simulacao.js" defer></script>
+  <script src="js/sessao.js" defer></script>
+  <script src="js/agencia.js" defer></script>
+  <script src="js/comum.js" defer></script>
+  <script src="js/configuracoes.js" defer></script>
+</head>
+<body class="pagina-protegida">
+
+  <header class="cabecalho">
+    <div class="cabecalho__esquerda">
+      <button class="menu-botao" type="button"
+              aria-label="Abrir menu de navegação"
+              aria-expanded="false"
+              aria-controls="menu-navegacao">
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+      </button>
+
+      <nav id="menu-navegacao" class="menu" aria-label="Navegação rápida">
+        <ul class="menu__lista">
+          <li><a href="painel.html" class="menu__link">Página inicial</a></li>
+          <li><a href="pastas.html" class="menu__link">Eventos</a></li>
+        </ul>
+      </nav>
+
+      <a href="painel.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
+        <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
+        <span class="marca__textos" aria-hidden="true">
+          <span class="marca__nome">Constela</span>
+          <span class="marca__sub">Eventos</span>
+        </span>
+      </a>
+      <a href="mailto:eventos@constela.com.br" class="cabecalho__email">
+        eventos@constela.com.br
+      </a>
+    </div>
+
+    <div class="cabecalho__direita">
+      <span class="cabecalho__usuario"></span>
+    </div>
+  </header>
+
+  <main class="principal">
+    <div class="conteudo">
+
+      <nav class="trilha" aria-label="Você está em">
+        <ol>
+          <li><a href="painel.html">Página inicial</a></li>
+          <li aria-current="page">Configurações</li>
+        </ol>
+      </nav>
+
+      <div class="pagina-topo">
+        <div>
+          <h1 class="pagina-titulo">Configurações</h1>
+          <h2 class="pagina-subtitulo">A cara da sua agência nas telas e nos PDFs</h2>
+        </div>
+      </div>
+
+      <form id="form-configuracoes" class="configuracoes" novalidate>
+        <section class="quadro" aria-label="Dados da agência">
+          <label for="config-nome" class="janela__rotulo">Nome da agência</label>
+          <input type="text" id="config-nome" class="janela__campo janela__campo--normal" maxlength="60" autocomplete="organization">
+
+          <!-- Textos ao lado do logo, na página inicial. Só aparecem se o banco já tiver as colunas. -->
+          <div id="config-bloco-titulo_inicio" hidden>
+            <label for="config-titulo_inicio" class="janela__rotulo">Título da página inicial</label>
+            <input type="text" id="config-titulo_inicio" class="janela__campo janela__campo--normal" maxlength="60" autocomplete="off" aria-describedby="ajuda-titulo_inicio">
+            <p class="quadro__ajuda" id="ajuda-titulo_inicio">Fica ao lado do logo. Em branco, volta para "Sistema de Eventos".</p>
+          </div>
+
+          <div id="config-bloco-slogan" hidden>
+            <label for="config-slogan" class="janela__rotulo">Slogan <span class="janela__opcional">(opcional)</span></label>
+            <input type="text" id="config-slogan" class="janela__campo janela__campo--normal" maxlength="80" autocomplete="off" aria-describedby="ajuda-slogan">
+            <p class="quadro__ajuda" id="ajuda-slogan">Aparece em itálico, embaixo do título.</p>
+          </div>
+
+          <div id="config-bloco-frase_inicio" hidden>
+            <label for="config-frase_inicio" class="janela__rotulo">Frase da página inicial <span class="janela__opcional">(opcional)</span></label>
+            <input type="text" id="config-frase_inicio" class="janela__campo janela__campo--normal" maxlength="120" autocomplete="off" aria-describedby="ajuda-frase_inicio">
+            <p class="quadro__ajuda" id="ajuda-frase_inicio">Aparece embaixo do slogan.</p>
+          </div>
+
+          <label for="config-email" class="janela__rotulo">E-mail de contato <span class="janela__opcional">(opcional)</span></label>
+          <input type="email" id="config-email" class="janela__campo janela__campo--normal" maxlength="120" autocomplete="off">
+
+          <label for="config-logo" class="janela__rotulo">Logo <span class="janela__opcional">(PNG ou JPG)</span></label>
+          <input type="file" id="config-logo" class="janela__campo janela__campo--normal" accept="image/png,image/jpeg">
+          <button type="button" class="botao-texto" id="config-tirar-logo">Tirar o logo</button>
+
+          <div class="quadro__linha">
+            <div>
+              <label for="config-principal" class="janela__rotulo">Cor principal</label>
+              <input type="color" id="config-principal" class="configuracoes__cor">
+            </div>
+            <div>
+              <label for="config-destaque" class="janela__rotulo">Cor de destaque</label>
+              <input type="color" id="config-destaque" class="configuracoes__cor">
+            </div>
+          </div>
+          <button type="button" class="botao-texto" id="config-cores-padrao">Usar as cores da Constela</button>
+
+          <label for="config-sufixo" class="janela__rotulo">Letras depois do número do evento <span class="janela__opcional">(até 3, opcional)</span></label>
+          <input type="text" id="config-sufixo" class="janela__campo" maxlength="3" autocomplete="off">
+          <p class="quadro__ajuda" id="config-exemplo-numero"></p>
+        </section>
+
+        <section class="quadro" aria-labelledby="amostra-titulo">
+          <h3 class="quadro__titulo" id="amostra-titulo">Como vai ficar</h3>
+          <div class="configuracoes__amostra" id="config-amostra">
+            <div class="configuracoes__topo">
+              <div class="marca marca--negativa" id="config-marca">
+                <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
+                <span class="marca__textos">
+                  <span class="marca__nome">Constela</span>
+                  <span class="marca__sub">Eventos</span>
+                </span>
+              </div>
+            </div>
+            <div class="configuracoes__corpo">
+              <strong id="config-exemplo-titulo_inicio"></strong>
+              <span class="configuracoes__slogan" id="config-exemplo-slogan"></span>
+              <em id="config-exemplo-frase_inicio"></em>
+              <span class="botao" aria-hidden="true">Botão</span>
+            </div>
+          </div>
+          <p class="janela__erro" id="erro-configuracoes" aria-live="polite"></p>
+          <button type="submit" class="botao">Salvar</button>
+        </section>
+      </form>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <p>&copy; <span id="ano-atual">2026</span> Constela Eventos. Todos os direitos reservados.</p>
+  </footer>
+
+</body>
+</html>

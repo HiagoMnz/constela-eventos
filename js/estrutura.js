@@ -11,7 +11,7 @@
    3. Topo, fases e dados gerais
    4. Blocos: tabelas editáveis, como na planilha
    5. Resumo e comparação entre as fases
-   6. Exportar (a prévia e o PDF ficam em arquivos próprios)
+   6. Exportar (a prévia, o PDF e o Excel ficam em arquivos próprios)
    7. Início
    As contas ficam em estrutura-calculos.js.
 
@@ -28,7 +28,8 @@
          itens: [
            { id, descricao, qtde, diarias, data, horario,
              servicoDeSala: false,  // em Salas: sala, montagem, pax
-             valor: { cliente: 140, fornecedor: 120 } } ] }
+             valor: { cliente: 140, fornecedor: 120 } } ],
+         imagens: [ ... ] }         // fotos (formato no estrutura-imagens.js)
      ],
      versoes: [ { fase, em, por, blocos, comissaoAgencia } ]
    }                 ↑ cópia de como estava ao terminar cada fase
@@ -47,12 +48,14 @@ let servicos = [];       // todos os cartões do evento
    1. TIPOS DE BLOCO
    taxas = o que já vem preenchido (igual à planilha modelo):
      [cliente serviço, cliente ISS, fornecedor ISS, comissão]
+     comissão 0 = o bloco já começa como net
    Dá para mudar em cada evento, direto no bloco.
+   A ORDEM daqui é a ordem dos blocos numa estrutura nova.
    ------------------------------------------------------------ */
 const TIPOS_BLOCO = {
   hospedagem:   { rotulo: 'Hospedagem',          taxas: [10, 5, 5, 10] },
-  ab:           { rotulo: 'Alimentos & Bebidas', taxas: [10, 0, 0, 0] },
   salas:        { rotulo: 'Salas',               taxas: [0, 5, 5, 10] },
+  ab:           { rotulo: 'Alimentos & Bebidas', taxas: [10, 0, 0, 0] },
   equipamentos: { rotulo: 'Equipamentos',        taxas: [10, 5, 0, 0] },
   outros:       { rotulo: 'Outros Serviços',     taxas: [0, 0, 0, 0] },
 };
@@ -191,6 +194,8 @@ function atualizarFormato(dados) {
       item.montagem = resto.join('\n').trim();
     });
   });
+  dados.blocos = salasAntesDeAB(dados, dados.blocos);
+  dados.versoes.forEach((v) => { v.blocos = salasAntesDeAB(dados, v.blocos); });
   return dados;
 }
 
@@ -298,15 +303,66 @@ function mostrarTopo() {
   document.querySelector('#es-hotel').textContent = estrutura.hotel || '—';
 }
 
+/*
+  CONSULTAR UMA FASE QUE JÁ PASSOU: ao mudar de fase, guardamos uma
+  cópia em "versoes". Clicar na fase mostra essa cópia só para
+  leitura. A parte editável fica escondida e não muda em nada.
+  faseVista = a fase consultada, ou null (a tela normal).
+*/
+let faseVista = null;
+
+function verFase(fase) {
+  faseVista = fase === estrutura.fase ? null : fase;
+  mostrarTudo();
+  document.querySelector(faseVista ? '#fase-vista-sair' : '#es-fases [aria-current]').focus();
+}
+
+function mostrarFaseVista() {
+  const versao = estrutura.versoes.find((v) => v.fase === faseVista);
+  if (!versao) faseVista = null;      // outra pessoa pode ter voltado a fase
+  const vendo = faseVista !== null;
+
+  document.querySelector('#fase-vista-aviso').hidden = !vendo;
+  document.querySelector('#fase-vista-conteudo').hidden = !vendo;
+  document.querySelector('#estrutura-editavel').hidden = vendo;
+  document.querySelector('#botao-dados').hidden = vendo;
+  document.querySelector('.fases__acoes').hidden = vendo;
+  if (!vendo) return;
+
+  const { rotulo } = buscarFase(faseVista);
+  const atual = buscarFase(estrutura.fase).rotulo;
+  document.querySelector('#fase-vista-texto').textContent =
+    `Você está vendo a ${rotulo} como foi fechada em ${new Date(versao.em).toLocaleDateString('pt-BR')}`
+    + `${versao.por ? `, por ${versao.por}` : ''}. É só para consulta.`;
+  document.querySelector('#fase-vista-sair').textContent = `Voltar para ${atual} (atual)`;
+  // desenharServicos fica no estrutura-previa.js
+  document.querySelector('#fase-vista-conteudo').replaceChildren(
+    ...desenharServicos(dadosDaVersao(faseVista), ladoDaTela()));
+}
+
+document.querySelector('#fase-vista-sair').addEventListener('click', () => verFase(estrutura.fase));
+
 function mostrarFases() {
   const atual = FASES.findIndex((f) => f.chave === estrutura.fase);
   const lista = document.querySelector('#es-fases');
   lista.replaceChildren(...FASES.map((fase, i) => {
-    const item = criar('li', 'fases__item', fase.rotulo);
-    if (i < atual) item.classList.add('fases__item--feita');
+    // Fase que já passou (e a atual, durante a consulta) vira botão
+    const clicavel = fase.chave !== faseVista && (i === atual ? faseVista !== null
+      : estrutura.versoes.some((v) => v.fase === fase.chave));
+    const item = criar('li');
+    const pilula = criar(clicavel ? 'button' : 'span', 'fases__item', fase.rotulo);
+    item.appendChild(pilula);
+    if (clicavel) {
+      pilula.type = 'button';
+      pilula.title = i === atual ? `Voltar para ${fase.rotulo}` : `Ver a ${fase.rotulo} como foi fechada`;
+      pilula.addEventListener('click', () => verFase(fase.chave));
+    }
+    if (fase.chave === faseVista) pilula.classList.add('fases__item--vista');
+    if (i < atual) pilula.classList.add('fases__item--feita');
     if (i === atual) {
-      item.classList.add('fases__item--atual');
-      item.setAttribute('aria-current', 'step');
+      pilula.classList.add('fases__item--atual');
+      pilula.setAttribute('aria-current', 'step');
+      pilula.tabIndex = clicavel ? 0 : -1;       // -1 = recebe o foco só pelo código
     }
     return item;
   }));
@@ -462,6 +518,63 @@ function criarCampo({ objeto, campo, formato, rotulo, chave, sugestoes, vazio = 
   return el;
 }
 
+/*
+  DICA DO OUTRO LADO: ao passar o mouse (ou entrar com o teclado)
+  no valor do cliente, um balão mostra o valor do fornecedor, para
+  a pessoa se basear nele. No lado do fornecedor, mostra o do cliente.
+  É um balão só para a página toda: ele muda de lugar e de texto.
+*/
+const dicaValor = criar('div', 'dica-valor');
+dicaValor.id = 'dica-valor';
+dicaValor.setAttribute('role', 'tooltip');
+dicaValor.hidden = true;
+document.body.appendChild(dicaValor);
+let campoDaDica = null;          // em qual campo o balão está agora
+let dicaDoFoco = null;           // como mostrar a dica do campo em que a pessoa digita
+
+function posicionarDica() {
+  if (!campoDaDica) return;
+  // getBoundingClientRect() = onde o campo está na janela, em pixels
+  const campo = campoDaDica.getBoundingClientRect();
+  const { offsetWidth: largura, offsetHeight: altura } = dicaValor;
+  const meio = campo.left + campo.width / 2 - largura / 2;
+  // Fica embaixo do campo, sem sair pelos lados; se não couber, vai para cima
+  dicaValor.style.left = `${Math.max(8, Math.min(meio, document.documentElement.clientWidth - largura - 8))}px`;
+  dicaValor.style.top = `${campo.bottom + 4 + altura < window.innerHeight ? campo.bottom + 4 : campo.top - altura - 4}px`;
+}
+
+function esconderDica() {
+  campoDaDica?.removeAttribute('aria-describedby');
+  campoDaDica = null;
+  dicaValor.hidden = true;
+}
+
+function ligarDicaDeValor(campo, item, lado) {
+  const outro = lado === 'cliente' ? 'fornecedor' : 'cliente';
+  const mostrar = () => {
+    if (item.valor[outro] === null) return;      // ainda não preenchido: sem balão
+    esconderDica();
+    dicaValor.textContent = `Valor ${outro}: ${formatarMoeda(item.valor[outro])}`;
+    campo.setAttribute('aria-describedby', dicaValor.id);   // leitores de tela leem junto
+    campoDaDica = campo;
+    dicaValor.hidden = false;
+    posicionarDica();
+  };
+  campo.addEventListener('mouseenter', mostrar);
+  campo.addEventListener('focus', () => { dicaDoFoco = mostrar; mostrar(); });
+  campo.addEventListener('blur', () => { dicaDoFoco = null; esconderDica(); });
+  campo.addEventListener('mouseleave', () => {
+    // O mouse saiu: volta para o campo em que a pessoa está digitando
+    esconderDica();
+    if (dicaDoFoco) dicaDoFoco();
+  });
+}
+
+// true = ouve também a rolagem de dentro das tabelas
+window.addEventListener('scroll', posicionarDica, true);
+window.addEventListener('resize', posicionarDica);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') esconderDica(); });
+
 function criarBotaoIcone(icone, descricao, classe, aoClicar) {
   const botao = criar('button', `botao-icone ${classe}`);
   botao.type = 'button';
@@ -558,10 +671,12 @@ function criarLinhas(bloco, item, indice, colunas, lado) {
   });
 
   const celulaValor = criar('td');
-  celulaValor.appendChild(criarCampo({
+  const campoValor = criarCampo({
     objeto: item.valor, campo: lado, formato: 'numero',
     rotulo: `Valor, ${numero}`, chave: `${item.id}:valor`,
-  }));
+  });
+  ligarDicaDeValor(campoValor, item, lado);
+  celulaValor.appendChild(campoValor);
   const celulaTotal = criar('td', 'planilha__total');
   celulaTotal.dataset.total = item.id;
 
@@ -569,6 +684,7 @@ function criarLinhas(bloco, item, indice, colunas, lado) {
   acoes.append(
     criarBotaoIcone(ICONE_DUPLICAR, `Duplicar ${numero}`, '', () => {
       const copia = { ...copiar(item), id: novoId() };
+      delete copia.daRooming;            // a cópia é uma linha digitada
       bloco.itens.splice(bloco.itens.indexOf(item) + 1, 0, copia);   // logo abaixo
       mudouForma();
     }),
@@ -628,7 +744,11 @@ function repetirNoDiaSeguinte(bloco) {
   const doDia = bloco.itens.filter((i) => i.data === ultima);
   const quantas = doDia.length === 1 ? 'a linha' : `as ${doDia.length} linhas`;
   if (!confirm(`Copiar ${quantas} de ${formatarData(ultima)} para ${formatarData(seguinte)}?`)) return;
-  bloco.itens.push(...doDia.map((i) => ({ ...copiar(i), id: novoId(), data: seguinte, diarias: 1 })));
+  bloco.itens.push(...doDia.map((i) => {
+    const copia = { ...copiar(i), id: novoId(), data: seguinte, diarias: 1 };
+    delete copia.daRooming;
+    return copia;
+  }));
   mudouForma();
 }
 
@@ -644,7 +764,7 @@ function criarRodapeDoBloco(bloco, lado) {
   const rodape = criar('div', 'bloco__rodape');
 
   const obs = criar('label', 'bloco__obs');
-  obs.append(criar('span', 'bloco__rotulo', 'Observações (aparecem no PDF)'),
+  obs.append(criar('span', 'bloco__rotulo', 'Observações (aparecem no PDF e no Excel)'),
     criarCampo({ objeto: bloco, campo: 'observacoes', formato: 'longo',
       rotulo: `Observações de ${bloco.titulo}`, chave: `${bloco.id}:observacoes` }));
   obs.querySelector('textarea').rows = 5;
@@ -670,12 +790,56 @@ function criarRodapeDoBloco(bloco, lado) {
   contas.lastChild.classList.add('bloco__conta--detalhe');
   contas.lastChild.lastChild.textContent = 'da taxa de serviço';
   linhaConta('Total', 'total');
-  if (lado === 'fornecedor') {
-    linhaConta('Comissão a receber', 'comissao', { objeto: taxas, campo: 'comissao' });
-  }
 
   rodape.append(obs, contas);
   return rodape;
+}
+
+/*
+  COMISSÃO DO BLOCO: net ou comissionado, e quanto. Muda de evento
+  para evento e de serviço para serviço, por isso fica em cada
+  bloco. Net é guardado como comissão 0.
+*/
+function criarComissaoDoBloco(bloco) {
+  const taxas = bloco.taxas.fornecedor;
+  const comissionado = taxas.comissao > 0;
+  const chaveDaTaxa = `${bloco.id}:comissao`;
+
+  const caixa = criar('fieldset', 'bolinhas bolinhas--bloco');
+  caixa.appendChild(criar('legend', 'visualmente-oculto', `Comissão de ${bloco.titulo}`));
+  const rotulo = criar('span', 'bolinhas__titulo', 'Comissão');
+  rotulo.setAttribute('aria-hidden', 'true');      // o <legend> já diz isso
+  caixa.appendChild(rotulo);
+
+  [['Net', false], ['Comissionado', true]].forEach(([texto, valor]) => {
+    const opcao = criar('label', 'bolinhas__opcao');
+    const bolinha = criar('input');
+    bolinha.type = 'radio';
+    bolinha.name = `comissao-${bloco.id}`;         // um grupo de bolinhas por bloco
+    bolinha.checked = valor === comissionado;
+    bolinha.autocomplete = 'off';
+    bolinha.dataset.chave = `${bloco.id}:${valor ? 'comissionado' : 'net'}`;
+    bolinha.addEventListener('change', () => {
+      // Começa com a porcentagem de costume do serviço, ou 10%
+      taxas.comissao = valor ? TIPOS_BLOCO[bloco.tipo].taxas[3] || 10 : 0;
+      mudouForma();
+      if (valor) listaBlocos.querySelector(`[data-chave="${chaveDaTaxa}"]`).select();
+    });
+    opcao.append(bolinha, texto);
+    caixa.appendChild(opcao);
+  });
+
+  if (comissionado) {
+    const campo = criar('span', 'bolinhas__campo');
+    campo.append(criarCampo({ objeto: taxas, campo: 'comissao', formato: 'numero', vazio: 0,
+      rotulo: `Comissão de ${bloco.titulo}, em %`, chave: chaveDaTaxa }), '%');
+    const valor = criar('span', 'bolinhas__valor', 'A receber: ');
+    const conta = criar('strong');
+    conta.dataset.conta = chaveDaTaxa;
+    valor.appendChild(conta);
+    caixa.append(campo, valor);
+  }
+  return caixa;
 }
 
 function criarCartaoBloco(bloco) {
@@ -683,7 +847,7 @@ function criarCartaoBloco(bloco) {
   const cartao = criar('section', 'bloco');
   cartao.setAttribute('aria-label', bloco.titulo);
 
-  const topo = criar('div', 'bloco__topo');
+  const topo = criar('div', 'bloco__topo faixa');
   const titulo = criarCampo({ objeto: bloco, campo: 'titulo', formato: 'texto',
     rotulo: 'Título do bloco', chave: `${bloco.id}:titulo` });
   titulo.classList.add('bloco__titulo');
@@ -697,7 +861,12 @@ function criarCartaoBloco(bloco) {
       estrutura.blocos = estrutura.blocos.filter((b) => b !== bloco);
       mudouForma();
     }));
-  cartao.appendChild(topo);
+  cartao.append(topo, criarComissaoDoBloco(bloco));
+  if (bloco.tipo === 'hospedagem') {
+    const lugar = criar('div');              // preenchido por atualizarFaixas()
+    lugar.dataset.elo = bloco.id;
+    cartao.appendChild(lugar);
+  }
 
   if (bloco.tipo === 'ab') {
     cartao.append(criar('h3', 'bloco__subtitulo', 'Refeições e coffee breaks'), criarTabela(bloco, false));
@@ -709,6 +878,7 @@ function criarCartaoBloco(bloco) {
   if (TIPOS_POR_SALA.includes(bloco.tipo) && bloco.itens.length > 0) {
     cartao.lastChild.appendChild(criarBotaoTexto('+ Repetir o último dia no dia seguinte', () => repetirNoDiaSeguinte(bloco)));
   }
+  if (TIPOS_COM_IMAGEM.includes(bloco.tipo)) cartao.appendChild(criarParteDeImagens(bloco));
   if (lado === 'fornecedor' && bloco.itens.some((i) => i.valor.fornecedor === null && i.valor.cliente !== null)) {
     cartao.appendChild(criarBotaoTexto('Copiar os valores do cliente para os que estão vazios',
       () => copiarValoresDoCliente(bloco)));
@@ -771,11 +941,14 @@ function atualizarTotais() {
       if (bloco.tipo === 'hospedagem') escrever('diarias', item.id, diariasDoItem(bloco, item));
     });
     const contas = calcularBloco(bloco, lado);
-    ['parcial', 'servico', 'iss', 'total', 'comissao'].forEach((conta) => {
+    ['parcial', 'servico', 'iss', 'total'].forEach((conta) => {
       escrever('conta', `${bloco.id}:${conta}`, formatarMoeda(contas[conta]));
     });
+    // A comissão vem sempre dos valores do fornecedor, nos dois lados da tela
+    escrever('conta', `${bloco.id}:comissao`, formatarMoeda(calcularBloco(bloco, 'fornecedor').comissao));
   });
 
+  atualizarFaixas();       // estrutura-rooming.js
   mostrarResumo();
   mostrarComparacao();
 }
@@ -802,13 +975,20 @@ function mostrarResumo() {
         formatarMoeda(doFornecedor.total), formatarMoeda(doFornecedor.comissao)]);
     }));
 
-  document.querySelector('#es-total').textContent = formatarMoeda(cliente.total);
+  // No topo, o total da fase que está na tela (pode ser uma consulta)
+  document.querySelector('#es-total').textContent = formatarMoeda(calcularGeral(dadosDaVersao(faseVista), 'cliente').total);
   document.querySelector('#total-comissao-agencia').textContent = formatarMoeda(cliente.comissaoAgencia);
   document.querySelector('#total-cliente').textContent = formatarMoeda(cliente.total);
   document.querySelector('#total-fornecedor').textContent = formatarMoeda(fornecedor.total);
+  // Terceiros pagam para a agência: fora do total do cliente, dentro do lucro
+  const terceiros = estrutura.blocos.reduce((soma, b) => soma + terceirosDoBloco(b, roomingsDoEvento), 0);
+  document.querySelector('#linha-terceiros').hidden = terceiros === 0;
+  document.querySelector('#total-terceiros').textContent = formatarMoeda(terceiros);
+  const markup = cliente.total + terceiros - fornecedor.total;
+  document.querySelector('#total-markup').textContent = formatarMoeda(markup);
   document.querySelector('#total-comissoes').textContent = formatarMoeda(fornecedor.comissoes);
   document.querySelector('#total-resultado').textContent =
-    formatarMoeda(cliente.total - fornecedor.total + fornecedor.comissoes);
+    formatarMoeda(markup + fornecedor.comissoes);
 
   // Linha sem valor fica fora da soma: melhor avisar do que esconder
   const avisos = [];
@@ -852,7 +1032,10 @@ function mostrarTudo() {
   // Guarda onde estava o cursor, para devolver depois de redesenhar
   const chave = document.activeElement?.dataset?.chave;
 
+  dicaDoFoco = null;     // o campo dela vai ser recriado
+  esconderDica();
   mostrarTopo();
+  mostrarFaseVista();
   mostrarFases();
   mostrarSugestoes();
   listaBlocos.replaceChildren(...estrutura.blocos.map(criarCartaoBloco));
@@ -862,6 +1045,7 @@ function mostrarTudo() {
   document.querySelector('#campo-comissao').replaceChildren(comissao);
 
   atualizarTotais();
+  preencherFotos();        // estrutura-imagens.js
   if (chave) document.querySelector(`[data-chave="${CSS.escape(chave)}"]`)?.focus({ preventScroll: true });
 }
 
@@ -905,6 +1089,7 @@ function abrirExportar(lado) {
     criarOpcao(estrutura.fase, `${buscarFase(estrutura.fase).rotulo} (atual)`),
     ...[...estrutura.versoes].reverse().map((v) => criarOpcao(v.fase,
       `${buscarFase(v.fase).rotulo} (como estava em ${new Date(v.em).toLocaleDateString('pt-BR')})`)));
+  if (faseVista) versao.value = faseVista;        // consultando uma fase: já vem ela
   formExportar.elements.modo.value = lado;
   atualizarExportar();
   janelaExportar.showModal();
@@ -914,7 +1099,7 @@ document.querySelector('#botao-exportar').addEventListener('click', () => abrirE
 
 formExportar.addEventListener('change', atualizarExportar);
 
-formExportar.addEventListener('submit', (e) => {
+formExportar.addEventListener('submit', async (e) => {
   if (e.submitter && e.submitter.value === 'cancelar') return;
   const { modo, versao, fornecedor } = formExportar.elements;
   const dados = dadosDaVersao(versao.value);
@@ -923,12 +1108,23 @@ formExportar.addEventListener('submit', (e) => {
     erroExportar.textContent = 'Adicione pelo menos um serviço antes de exportar.';
     return;
   }
+  if (formExportar.elements.formato.value === 'excel') {
+    e.preventDefault();          // a janela fecha quando o arquivo ficar pronto
+    exportarExcelDaJanela(janelaExportar, e.submitter, erroExportar,
+      () => gerarExcelEstrutura(dados, modo.value, fornecedor.value || null));
+    return;
+  }
+  e.preventDefault();            // idem: antes do PDF, as imagens precisam chegar
+  const botao = e.submitter;
+  if (botao) botao.disabled = true;
   try {
-    gerarPdfEstrutura(dados, modo.value, fornecedor.value || null);
+    await gerarPdfEstrutura(dados, modo.value, fornecedor.value || null);
+    janelaExportar.close();
   } catch (falha) {
-    e.preventDefault();
     console.error(falha);
-    erroExportar.textContent = 'Não foi possível gerar o PDF. Veja o Console (F12) para detalhes.';
+    erroExportar.textContent = 'Não foi possível gerar o PDF. Confira a internet e tente de novo.';
+  } finally {
+    if (botao) botao.disabled = false;
   }
 });
 
@@ -954,10 +1150,17 @@ async function iniciar() {
   estruturaLida = copiar(estrutura);
   versaoLida = salva ? salva.versao : null;
 
+  try {
+    await buscarRoomings();
+  } catch {
+    // Sem as roomings a página continua; a faixa da Hospedagem avisa
+  }
+
   document.querySelector('#tipo-bloco').append(
     ...Object.entries(TIPOS_BLOCO).map(([chave, tipo]) => criarOpcao(chave, tipo.rotulo)));
   document.querySelector('#estrutura-conteudo').hidden = false;
   mostrarTudo();
+  if (salva) limparFotosSemUso();
 }
 
 iniciar();

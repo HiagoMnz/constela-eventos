@@ -87,6 +87,28 @@ function fornecedorDoBloco(dados, bloco) {
   return bloco.fornecedor.trim() || dados.hotel.trim() || 'Sem fornecedor';
 }
 
+/*
+  ORDEM DOS BLOCOS: Salas vem antes de A&B. Nas estruturas salvas
+  antes era o contrário, então trocamos os dois de lugar sempre
+  que um A&B estiver logo antes de Salas. Com vários blocos de
+  Salas (um por hotel), só troca os do mesmo fornecedor, para não
+  misturar os hotéis.
+*/
+function salasAntesDeAB(dados, blocos) {
+  const umaSoSala = blocos.filter((b) => b.tipo === 'salas').length === 1;
+  const ordenados = [];
+  blocos.forEach((bloco) => {
+    let posicao = ordenados.length;
+    // Sobe o bloco Salas enquanto o de cima for um A&B
+    while (bloco.tipo === 'salas' && posicao > 0 && ordenados[posicao - 1].tipo === 'ab'
+      && (umaSoSala || fornecedorDoBloco(dados, ordenados[posicao - 1]) === fornecedorDoBloco(dados, bloco))) {
+      posicao -= 1;
+    }
+    ordenados.splice(posicao, 0, bloco);
+  });
+  return ordenados;
+}
+
 // Os fornecedores da estrutura, sem repetir (Set = conjunto sem repetidos)
 function listarFornecedores(dados) {
   const comItens = dados.blocos.filter((b) => b.itens.length > 0);

@@ -20,10 +20,10 @@
    createClient cria o objeto que conversa com o SEU projeto.
    Em todo o site, usamos "banco.from('eventos')..." etc.
    ------------------------------------------------------------ */
-const CONFIGURADO = !SUPABASE_URL.includes('SEU-PROJETO') && !SUPABASE_CHAVE_PUBLICA.includes('COLE-AQUI');
-// Sem config.js preenchido, usa o banco de demonstração (demo.js)
-const banco = CONFIGURADO ? supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA) : criarBancoDemo();
-if (!CONFIGURADO) mostrarFaixaDemo();
+// Na simulação (js/simulacao.js), a conexão de verdade nem é criada
+const CONFIGURADO = SIMULANDO || !SUPABASE_URL.includes('SEU-PROJETO') && !SUPABASE_CHAVE_PUBLICA.includes('COLE-AQUI');
+const banco = SIMULANDO ? criarBancoSimulado()
+  : CONFIGURADO ? supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA) : null;
 
 // O perfil de quem está logado: { id, nome, email, papel, status }
 let USUARIO = null;
@@ -41,14 +41,19 @@ let USUARIO = null;
    quem não tem acesso. Lembrete: a proteção DE VERDADE está
    no banco (RLS); esconder aqui é só para a tela ficar certa.
    ------------------------------------------------------------ */
-async function exigirLogin({ somenteAdmin = false } = {}) {
+async function exigirLogin({ somenteAdmin = false, somenteDono = false } = {}) {
+  if (!CONFIGURADO) {
+    window.location.href = 'login.html';
+    return new Promise(() => {});        // "trava" aqui: a página vai mudar
+  }
+
   // Tem sessão (crachá)?
   const { data } = await banco.auth.getSession();
   if (!data.session) {
     // Guarda a página atual para voltar a ela depois do login
     const voltar = encodeURIComponent(window.location.pathname.split('/').pop() + window.location.search);
     window.location.href = `login.html?voltar=${voltar}`;
-    return new Promise(() => {});        // "trava" aqui: a página vai mudar
+    return new Promise(() => {});
   }
 
   // Busca o perfil (papel e situação)
@@ -64,23 +69,41 @@ async function exigirLogin({ somenteAdmin = false } = {}) {
   // Perfil pendente/bloqueado (ou sumiu): sai e explica no login
   if (!perfil || perfil.status !== 'ativo') {
     await banco.auth.signOut();
-    window.location.href = `login.html?situacao=${perfil ? perfil.status : 'sem-perfil'}`;
+    const semAgencia = perfil && 'agencia_id' in perfil && !perfil.agencia_id;
+    const situacao = semAgencia ? 'sem-agencia' : (perfil ? perfil.status : 'sem-perfil');
+    window.location.href = `login.html?situacao=${situacao}`;
     return new Promise(() => {});
   }
 
-  // Página só de admin (ex.: Usuários)
-  if (somenteAdmin && perfil.papel !== 'admin') {
-    window.location.href = 'index.html';
+  // Carrega a marca da agência (js/agencia.js). Suspensa → sai
+  let agenciaAtiva;
+  try {
+    agenciaAtiva = await carregarAgencia(perfil);
+  } catch {
+    return new Promise(() => {});        // o aviso de erro já está na tela
+  }
+  if (!agenciaAtiva) {
+    guardarCopiaDaAgencia(null);
+    await banco.auth.signOut();
+    window.location.href = 'login.html?situacao=suspensa';
+    return new Promise(() => {});
+  }
+
+  // Página só de admin (ex.: Usuários) ou só do dono (Agências)
+  if ((somenteAdmin && perfil.papel !== 'admin') || (somenteDono && !perfil.dono)) {
+    window.location.href = 'painel.html';
     return new Promise(() => {});
   }
 
   USUARIO = perfil;
   mostrarUsuarioNoCabecalho();
   document.body.classList.add('liberada');   // mostra o conteúdo
+  document.dispatchEvent(new Event('sessao-pronta'));   // avisa quem espera (migracao.js)
   return perfil;
 }
 
 async function sair() {
+  guardarCopiaDaAgencia(null);
   await banco.auth.signOut();
   window.location.href = 'login.html';
 }
@@ -89,7 +112,7 @@ async function sair() {
 /* ------------------------------------------------------------
    3. USUÁRIO NO CABEÇALHO
    Troca o nome fixo pelo nome de quem entrou, cria o botão
-   "Sair" e, para admin, o item "Usuários" no menu.
+   "Sair" e os itens do menu que dependem da permissão.
    ------------------------------------------------------------ */
 function mostrarUsuarioNoCabecalho() {
   const nome = document.querySelector('.cabecalho__usuario');
@@ -109,18 +132,24 @@ function mostrarUsuarioNoCabecalho() {
     direita.appendChild(botao);
   }
 
+  // Itens do menu que dependem da permissão
+  if (USUARIO.papel === 'admin') adicionarAoMenu('usuarios', 'Usuários');
+  if (USUARIO.papel === 'admin' && USUARIO.agencia_id) adicionarAoMenu('configuracoes', 'Configurações');
+  if (USUARIO.dono) adicionarAoMenu('agencias', 'Agências');
+}
+
+function adicionarAoMenu(pagina, rotulo) {
   const menu = document.querySelector('.menu__lista');
-  if (menu && USUARIO.papel === 'admin' && !menu.querySelector('[href="usuarios.html"]')) {
-    const item = document.createElement('li');
-    const link = document.createElement('a');
-    link.href = 'usuarios.html';
-    link.className = 'menu__link';
-    link.textContent = 'Usuários';
-    // Com ou sem ".html" (a Cloudflare esconde o final do endereço)
-    if (/\/usuarios(\.html)?$/.test(window.location.pathname)) link.setAttribute('aria-current', 'page');
-    item.appendChild(link);
-    menu.appendChild(item);
-  }
+  if (!menu || menu.querySelector(`[href="${pagina}.html"]`)) return;
+  const item = document.createElement('li');
+  const link = document.createElement('a');
+  link.href = `${pagina}.html`;
+  link.className = 'menu__link';
+  link.textContent = rotulo;
+  // Com ou sem ".html" (a Cloudflare esconde o final do endereço)
+  if (new RegExp(`/${pagina}(\\.html)?$`).test(window.location.pathname)) link.setAttribute('aria-current', 'page');
+  item.appendChild(link);
+  menu.appendChild(item);
 }
 
 

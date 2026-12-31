@@ -8,6 +8,9 @@
      4. Funções de apoio usadas em várias páginas
      5. Serviços do evento e Rooming Lists
      6. Malha Aérea: chegadas e saídas dos passageiros
+     7. Tipos e grupos de participantes
+     8. Registro de contatos, Lista de vendas e produtos
+     9. Credenciamento: chegadas, itens e entregas
 
    Antes os dados ficavam no localStorage (só no navegador).
    Agora ficam no banco: toda a equipe vê a mesma coisa.
@@ -108,7 +111,6 @@ async function atualizarEvento(id, campos) {
    ------------------------------------------------------------ */
 const PASTAS_SUGERIDAS = [
   'AÉREO',
-  'COMBO TORCIDA',
   'COMUNICAÇÃO VISUAL',
   'CONTROLE',
   'CREDENCIAMENTO',
@@ -132,14 +134,15 @@ function buscarEvento(id) {
 }
 
 /*
-  CÓDIGO PARA EXIBIÇÃO: número + "E" (padrão da empresa).
-  '0190' → '0190E'
-  Guardamos o número "limpo" e só colocamos o E na hora de
+  CÓDIGO PARA EXIBIÇÃO: número + as letras da agência.
+  Na Constela é o "E": '0190' → '0190E'. Cada agência escolhe
+  as suas (ou nenhuma) na página Configurações.
+  Guardamos o número "limpo" e só colocamos as letras na hora de
   mostrar. Assim o padrão fica num lugar só: se um dia
   mudar, mudamos só aqui.
 */
 function formatarCodigo(evento) {
-  return `${evento.numero}E`;
+  return `${evento.numero}${AGENCIA.sufixo_evento}`;
 }
 
 /*
@@ -265,6 +268,42 @@ function nomeJaUsado(servicos, tipo, nome, idParaIgnorar) {
     && normalizarTexto(s.nome) === normalizarTexto(nome));
 }
 
+/*
+  LINKS DAS PASTAS (coluna "link", do links-das-pastas.sql).
+  Lidos à parte, e só na página do evento: enquanto o SQL não for
+  rodado, as pastas aparecem sem link e o resto funciona igual.
+*/
+// 42703 e PGRST204 = falta uma coluna
+const faltaColunaLink = (error) => error.code === '42703' || error.code === 'PGRST204';
+
+function erroDoLink(error, mensagem) {
+  return tratarErro(error, faltaColunaLink(error)
+    ? 'Falta um passo no Supabase para guardar os links: rode o arquivo links-das-pastas.sql.'
+    : mensagem);
+}
+
+// Devolve { idDaPasta: 'https://...' }
+async function carregarLinksDasPastas(idEvento) {
+  const { data, error } = await banco.from('servicos')
+    .select('id, link').eq('evento_id', idEvento).eq('tipo', 'pasta');
+  if (error && faltaColunaLink(error)) return {};
+  if (error) throw tratarErro(error, 'Não foi possível carregar os links das pastas.');
+  return Object.fromEntries(data.map((pasta) => [pasta.id, pasta.link]));
+}
+
+async function inserirPasta(idEvento, nome, link) {
+  const { data, error } = await banco.from('servicos')
+    .insert({ evento_id: idEvento, tipo: 'pasta', nome, link }).select('id, tipo, nome, link').single();
+  if (error) throw erroDoLink(error, 'Não foi possível criar a pasta.');
+  return data;
+}
+
+async function salvarPasta(idPasta, nome, link) {
+  const resposta = await banco.from('servicos').update({ nome, link }).eq('id', idPasta).select('id');
+  if (resposta.error) throw erroDoLink(resposta.error, 'Não foi possível salvar a pasta.');
+  conferirAlteracao(resposta, 'Não foi possível salvar a pasta.');
+}
+
 async function renomearServico(idServico, nome) {
   const resposta = await banco.from('servicos').update({ nome }).eq('id', idServico).select('id');
   conferirAlteracao(resposta, 'Não foi possível renomear o serviço.');
@@ -274,6 +313,13 @@ async function renomearServico(idServico, nome) {
 async function excluirServicoDoBanco(idServico) {
   const { error } = await banco.from('servicos').delete().eq('id', idServico);
   if (error) throw tratarErro(error, 'Não foi possível excluir.');
+  // As fotos estão fora do banco: o "cascade" não chega nelas
+  try {
+    const fotos = await listarFotos(idServico);
+    if (fotos.length > 0) await apagarFotos(idServico, fotos.map((f) => f.id));
+  } catch (falha) {
+    console.error(falha);                    // o serviço já foi excluído
+  }
 }
 
 /*
@@ -376,14 +422,129 @@ async function salvarEstrutura(idServico, dados, versao) {
 }
 
 /*
+  FOTOS DA ESTRUTURA: ficam no Storage, a área de arquivos do
+  Supabase (supabase/fotos.sql), e não no banco. O caminho é
+      agência / serviço / id da foto.jpg
+  e só a própria agência abre a pasta dela.
+
+  As primeiras fotos foram para a tabela "estrutura_imagens". Elas
+  continuam lá; o site copia para o Storage e, enquanto a cópia não
+  existe, lê da tabela.
+*/
+const CAIXA_DE_FOTOS = 'estrutura-imagens';
+const pastaDasFotos = (idServico) => `${USUARIO.agencia_id}/${idServico}`;
+const caminhoDaFoto = (idServico, id) => `${pastaDasFotos(idServico)}/${id}.jpg`;
+
+function erroDaFoto(error, mensagem) {
+  return tratarErro(error, /bucket not found/i.test(error.message || '')
+    ? 'A área de fotos ainda não foi criada. Rode o arquivo supabase/fotos.sql no Supabase.'
+    : mensagem);
+}
+
+// "arquivo" é a foto em texto (data:image/jpeg;base64,...)
+async function enviarFoto(idServico, id, arquivo) {
+  const conteudo = await (await fetch(arquivo)).blob();      // texto → arquivo de verdade
+  const { error } = await banco.storage.from(CAIXA_DE_FOTOS)
+    .upload(caminhoDaFoto(idServico, id), conteudo, { contentType: 'image/jpeg' });
+  if (error) throw erroDaFoto(error, 'Não foi possível enviar a imagem.');
+}
+
+function arquivoEmTexto(arquivo) {
+  return new Promise((pronto, falhou) => {
+    const leitor = new FileReader();
+    leitor.onload = () => pronto(leitor.result);
+    leitor.onerror = () => falhou(leitor.error);
+    leitor.readAsDataURL(arquivo);
+  });
+}
+
+// Os arquivos de um serviço no Storage: [{ id, criado_em }]
+async function listarFotos(idServico) {
+  const { data, error } = await banco.storage.from(CAIXA_DE_FOTOS).list(pastaDasFotos(idServico), { limit: 1000 });
+  if (error) throw erroDaFoto(error, 'Não foi possível carregar as imagens.');
+  return data.map((arquivo) => ({ id: arquivo.name.replace(/\.jpg$/, ''), criado_em: arquivo.created_at }));
+}
+
+// Devolve { idDaFoto: arquivo em texto }; as que não existem ficam de fora
+async function buscarFotos(idServico, ids) {
+  const fotos = {};
+  let falha = null;
+  await Promise.all(ids.map(async (id) => {
+    const { data, error } = await banco.storage.from(CAIXA_DE_FOTOS).download(caminhoDaFoto(idServico, id));
+    if (data) fotos[id] = await arquivoEmTexto(data);
+    else falha = error;
+  }));
+  const faltam = ids.filter((id) => !fotos[id]);
+  if (faltam.length === 0) return fotos;
+
+  const { data, error } = await banco.from('estrutura_imagens').select('id, arquivo').in('id', faltam);
+  if (error && !faltaATabela(error)) throw tratarErro(error, 'Não foi possível carregar as imagens.');
+  (data || []).forEach((linha) => { fotos[linha.id] = linha.arquivo; });
+  if (faltam.every((id) => fotos[id])) return fotos;
+
+  // Sumiu mesmo, ou foi a internet? Se a pasta abre e a foto está nela, foi falha
+  const existentes = new Set((await listarFotos(idServico)).map((f) => f.id));
+  if (faltam.some((id) => !fotos[id] && existentes.has(id))) {
+    throw erroDaFoto(falha, 'Não foi possível carregar as imagens.');
+  }
+  return fotos;
+}
+
+// Apaga as que não estão em "emUso" (um Set de ids) e têm mais de um dia
+async function apagarFotosSemUso(idServico, emUso) {
+  const ontem = Date.now() - 24 * 60 * 60 * 1000;
+  const semUso = (lista) => lista
+    .filter((f) => !emUso.has(f.id) && new Date(f.criado_em).getTime() < ontem).map((f) => f.id);
+
+  // Primeiro a tabela antiga, para a foto não ser copiada de novo
+  const { data, error } = await banco.from('estrutura_imagens').select('id, criado_em').eq('servico_id', idServico);
+  if (error && !faltaATabela(error)) throw error;
+  const antigas = semUso(data || []);
+  if (antigas.length > 0) {
+    const { error: falha } = await banco.from('estrutura_imagens').delete().in('id', antigas);
+    if (falha) throw falha;
+  }
+  const sobras = semUso(await listarFotos(idServico));
+  if (sobras.length > 0) await apagarFotos(idServico, sobras);
+}
+
+async function apagarFotos(idServico, ids) {
+  const { error } = await banco.storage.from(CAIXA_DE_FOTOS).remove(ids.map((id) => caminhoDaFoto(idServico, id)));
+  if (error) throw error;
+}
+
+/*
+  Copia para o Storage as fotos da agência que só existem na tabela
+  antiga. Nada é apagado da tabela. Uma de cada vez, sem pressa: a
+  página já está funcionando enquanto isso.
+*/
+async function copiarFotosAntigas() {
+  const { data, error } = await banco.from('estrutura_imagens').select('id, servico_id');
+  if (error || data.length === 0) return;
+  for (const idServico of new Set(data.map((linha) => linha.servico_id))) {
+    const copiadas = new Set((await listarFotos(idServico)).map((f) => f.id));
+    for (const { id } of data.filter((linha) => linha.servico_id === idServico && !copiadas.has(linha.id))) {
+      const resposta = await banco.from('estrutura_imagens').select('arquivo').eq('id', id).maybeSingle();
+      if (resposta.data) await enviarFoto(idServico, id, resposta.data.arquivo);
+    }
+  }
+}
+
+/*
   Formata um número como dinheiro brasileiro: 1234.5 → "R$ 1.234,50".
   Intl.NumberFormat é uma ferramenta do próprio navegador que
   conhece o formato de cada país (vírgula, ponto, símbolo...).
 */
 const FORMATO_MOEDA = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
+/*
+  O computador guarda alguns decimais com uma sobra minúscula: a
+  mesma soma, feita em outra ordem, pode dar 10,655 ou 10,6549999.
+  Tiramos a sobra antes de arredondar, senão duas telas mostrariam
+  1 centavo de diferença para o mesmo total.
+*/
 function formatarMoeda(valor) {
-  return FORMATO_MOEDA.format(valor || 0);
+  return FORMATO_MOEDA.format(Number((valor || 0).toFixed(6)));
 }
 
 /*
@@ -528,4 +689,268 @@ async function trocarNaMalha(idServico, campo, antigo, novo) {
     .update({ [campo]: novo, atualizado_em: new Date().toISOString(), atualizado_por: USUARIO.id })
     .eq('servico_id', idServico).eq(campo, antigo);
   if (error) throw erroDaMalha(error, 'Não foi possível atualizar os passageiros.');
+}
+
+
+/* ------------------------------------------------------------
+   8. REGISTRO DE CONTATOS, LISTA DE VENDAS E PRODUTOS
+   Tabelas "contatos", "vendas" e "produtos"
+   (supabase/contatos-vendas.sql). Uma linha por contato e uma
+   por venda, com os participantes e pagamentos dentro dela; os produtos são de cada evento.
+   Como as duas listas funcionam igual, as funções recebem o
+   nome da tabela: carregarPessoas('vendas', idDoServico).
+   ------------------------------------------------------------ */
+const COLUNAS_PESSOAS = {
+  contatos: 'id, nome, data_contato, telefone, email, grupo, tipo, produto_id, '
+    + 'atendido_por, situacao, observacao, atualizado_em',
+  vendas: 'id, contato_id, nome, grupo, telefone, email, data_venda, produto_id, participantes, '
+    + 'valor, pagamentos, situacao, observacao, atualizado_em',
+  credenciamento: 'id, nome, cpf, nascimento, grupo, tipo, observacao, previstos, pegou, '
+    + 'chegou_em, confirmado_em, confirmado_manual, confirmado_motivo, atualizado_em',
+};
+
+function erroDaLista(tabela, error, mensagem) {
+  return tabela === 'credenciamento' ? erroDoCredenciamento(error, mensagem) : erroDasVendas(error, mensagem);
+}
+
+function erroDasVendas(error, mensagem) {
+  // 42703 = falta uma coluna
+  if (error.code === '42703') {
+    return tratarErro(error, 'O banco precisa de uma atualização. Rode o arquivo supabase/participantes.sql no Supabase.');
+  }
+  return tratarErro(error, faltaATabela(error)
+    ? 'As tabelas de contatos e vendas ainda não foram criadas no banco. Rode o arquivo supabase/contatos-vendas.sql no Supabase.'
+    : mensagem);
+}
+
+// Em partes de 1000, como na malha
+async function carregarPessoas(tabela, idServico) {
+  const linhas = [];
+  for (;;) {
+    const { data, error } = await banco.from(tabela)
+      .select(COLUNAS_PESSOAS[tabela]).eq('servico_id', idServico).order('id')
+      .range(linhas.length, linhas.length + 999);
+    if (error) throw erroDaLista(tabela, error, 'Não foi possível carregar a lista.');
+    if (data.length === 0) return linhas;
+    linhas.push(...data);
+  }
+}
+
+// Só o total, para o cartão do evento
+async function contarPessoas(tabela, idServico) {
+  const { count, error } = await banco.from(tabela)
+    .select('id', { count: 'exact', head: true }).eq('servico_id', idServico);
+  if (error || count === null) throw error || new Error('Não foi possível contar a lista.');
+  return count;
+}
+
+/*
+  Cria (original = null) ou altera uma pessoa. Só altera SE
+  ninguém mexeu nela desde que a carregamos ("atualizado_em").
+*/
+async function salvarPessoa(tabela, idServico, original, dados) {
+  if (!original) {
+    const { error } = await banco.from(tabela).insert({ ...dados, servico_id: idServico });
+    if (error) throw erroDaLista(tabela, error, 'Não foi possível salvar.');
+    return;
+  }
+  const { data, error } = await banco.from(tabela)
+    .update({ ...dados, atualizado_em: new Date().toISOString(), atualizado_por: USUARIO.id })
+    .eq('id', original.id).eq('atualizado_em', original.atualizado_em)
+    .select('id');
+  if (error) throw erroDaLista(tabela, error, 'Não foi possível salvar.');
+  if (data.length === 0) {
+    throw tratarErro({}, 'Outra pessoa alterou ou excluiu este registro. Recarregue a página para ver a versão atual.');
+  }
+}
+
+async function excluirPessoa(tabela, id) {
+  const { error } = await banco.from(tabela).delete().eq('id', id);
+  if (error) throw erroDaLista(tabela, error, 'Não foi possível excluir.');
+}
+
+async function carregarProdutos(idEvento) {
+  const { data, error } = await banco.from('produtos')
+    .select('id, nome, valor, faixas, descricao, pedir').eq('evento_id', idEvento).order('nome');
+  if (error) throw erroDasVendas(error, 'Não foi possível carregar os produtos.');
+  return data;
+}
+
+// Cria (id = null) ou altera um produto
+async function salvarProduto(idEvento, id, dados) {
+  const pedido = id
+    ? banco.from('produtos').update(dados).eq('id', id)
+    : banco.from('produtos').insert({ ...dados, evento_id: idEvento });
+  const { data, error } = await pedido.select('id');
+  if (error) throw erroDasVendas(error, 'Não foi possível salvar o produto.');
+  if (data.length === 0) throw tratarErro({}, 'Este produto não existe mais. Recarregue a página.');
+}
+
+async function excluirProduto(id) {
+  const { error } = await banco.from('produtos').delete().eq('id', id);
+  // 23503 = ainda há contato ou venda ligado a ele
+  if (error) {
+    throw erroDasVendas(error, error.code === '23503'
+      ? 'Este produto está em uso em um contato ou em uma venda, por isso não pode ser excluído.'
+      : 'Não foi possível excluir o produto.');
+  }
+}
+
+
+/* ------------------------------------------------------------
+   9. CREDENCIAMENTO
+   Tabelas do supabase/credenciamento.sql:
+     credenciamento          → as pessoas (usa também as funções
+                               da parte 8: carregarPessoas...)
+     credenciamento_itens    → o que o evento entrega
+     credenciamento_entregas → quem pegou o quê
+   E o OK da pessoa: confirmacao.sql e recebimento.sql.
+   ------------------------------------------------------------ */
+function erroDoCredenciamento(error, mensagem) {
+  if (faltaATabela(error)) {
+    return tratarErro(error, 'As tabelas do credenciamento ainda não foram criadas no banco. Rode o arquivo supabase/credenciamento.sql no Supabase.');
+  }
+  // 42703 = falta uma coluna; PGRST202 = falta uma função
+  if (error.code === '42703' || error.code === 'PGRST202') {
+    return tratarErro(error, 'O banco precisa de uma atualização. Rode os arquivos confirmacao.sql e recebimento.sql no Supabase.');
+  }
+  // P0001 = um aviso escrito por nós dentro do banco
+  if (error.code === 'P0001') return tratarErro({}, error.message);
+  // 23505 = repetido: a lista não aceita o mesmo CPF duas vezes
+  if (error.code === '23505') return tratarErro({}, 'Este CPF já está na lista.');
+  return tratarErro(error, mensagem);
+}
+
+// Grava vários de uma vez, em partes de 500
+async function inserirCredenciados(idServico, lista) {
+  for (let i = 0; i < lista.length; i += 500) {
+    const parte = lista.slice(i, i + 500).map((p) => ({ ...p, servico_id: idServico }));
+    const { error } = await banco.from('credenciamento').insert(parte);
+    if (error) throw erroDoCredenciamento(error, 'Não foi possível salvar as pessoas.');
+  }
+}
+
+/*
+  Marca a chegada SÓ SE ela ainda não foi marcada: com dois
+  balcões atendendo, vale o horário do primeiro.
+  .is('coluna', null) = "onde a coluna está vazia"
+*/
+async function marcarChegada(id) {
+  const agora = new Date().toISOString();
+  const { error } = await banco.from('credenciamento')
+    .update({ chegou_em: agora, atualizado_em: agora, atualizado_por: USUARIO.id })
+    .eq('id', id).is('chegou_em', null);
+  if (error) throw erroDoCredenciamento(error, 'Não foi possível marcar a chegada.');
+}
+
+async function desfazerChegada(id) {
+  const { error } = await banco.from('credenciamento')
+    .update({ chegou_em: null, atualizado_em: new Date().toISOString(), atualizado_por: USUARIO.id }).eq('id', id);
+  if (error) throw erroDoCredenciamento(error, 'Não foi possível desfazer a chegada.');
+}
+
+async function carregarItens(idServico) {
+  const { data, error } = await banco.from('credenciamento_itens')
+    .select('id, nome, opcao, quantidade').eq('servico_id', idServico).order('criado_em');
+  if (error) throw erroDoCredenciamento(error, 'Não foi possível carregar os itens.');
+  return data;
+}
+
+// Cria (id = null) ou altera um item
+async function salvarItem(idServico, id, dados) {
+  const pedido = id
+    ? banco.from('credenciamento_itens').update(dados).eq('id', id)
+    : banco.from('credenciamento_itens').insert({ ...dados, servico_id: idServico });
+  const { data, error } = await pedido.select('id');
+  if (error && error.code === '23505') throw tratarErro({}, 'Este item já está na lista.');
+  if (error) throw erroDoCredenciamento(error, 'Não foi possível salvar o item.');
+  if (data.length === 0) throw tratarErro({}, 'Este item não existe mais. Recarregue a página.');
+}
+
+async function excluirItem(id) {
+  const { error } = await banco.from('credenciamento_itens').delete().eq('id', id);
+  if (error) {
+    throw erroDoCredenciamento(error, error.code === '23503'
+      ? 'Alguém já pegou este item, por isso ele não pode ser excluído.'
+      : 'Não foi possível excluir o item.');
+  }
+}
+
+/*
+  Só quem mudou de "desde" para cá: com milhares de pessoas, buscar
+  a lista inteira a cada toque seria lento.
+  .gte = "maior ou igual" (greater than or equal)
+*/
+async function carregarMudancas(idServico, desde) {
+  const { data, error } = await banco.from('credenciamento')
+    .select(COLUNAS_PESSOAS.credenciamento).eq('servico_id', idServico).gte('atualizado_em', desde)
+    .order('id').range(0, 999);
+  if (error) throw erroDoCredenciamento(error, 'Não foi possível atualizar a lista.');
+  return data;
+}
+
+/*
+  Entrega um ou mais itens. upsert com ignoreDuplicates = "se já
+  existe, deixa como está": outro balcão pode ter marcado antes.
+  O banco anota sozinho o item na coluna "pegou" da pessoa.
+*/
+async function entregarItens(idServico, idPessoa, idsItens) {
+  const { error } = await banco.from('credenciamento_entregas').upsert(
+    idsItens.map((id) => ({ servico_id: idServico, pessoa_id: idPessoa, item_id: id })),
+    { onConflict: 'pessoa_id,item_id', ignoreDuplicates: true });
+  if (error) throw erroDoCredenciamento(error, 'Não foi possível marcar a entrega.');
+}
+
+async function desfazerEntrega(idPessoa, idItem) {
+  const { error } = await banco.from('credenciamento_entregas').delete()
+    .eq('pessoa_id', idPessoa).eq('item_id', idItem);
+  if (error) throw erroDoCredenciamento(error, 'Não foi possível desfazer a entrega.');
+}
+
+/*
+  A CONFIRMAÇÃO DA PESSOA (no lugar da assinatura)
+  A equipe pede um código, que vai no QR Code e vale 10 minutos.
+  O celular da pessoa, sem login, usa o código para ver os dados
+  dela e dar o OK. banco.rpc = "chame esta função do banco".
+*/
+async function gerarCodigoDeConfirmacao(idPessoa) {
+  const { data, error } = await banco.rpc('gerar_codigo_credenciamento', { pessoa: idPessoa });
+  if (error) throw erroDoCredenciamento(error, 'Não foi possível gerar o QR Code.');
+  return data;
+}
+
+// A equipe confirma no lugar dela, com o motivo. O banco anota quem foi
+async function confirmarNaMao(p, motivo) {
+  const agora = new Date().toISOString();
+  const { data, error } = await banco.from('credenciamento')
+    .update({ confirmado_em: agora, confirmado_motivo: motivo, chegou_em: p.chegou_em || agora, atualizado_por: USUARIO.id })
+    .eq('id', p.id).select('id');
+  if (error) throw erroDoCredenciamento(error, 'Não foi possível confirmar o recebimento.');
+  if (data.length === 0) throw tratarErro({}, 'Esta pessoa não está mais na lista.');
+}
+
+async function desfazerConfirmacao(id) {
+  const { error } = await banco.from('credenciamento')
+    .update({ confirmado_em: null, atualizado_por: USUARIO.id }).eq('id', id);
+  if (error) throw erroDoCredenciamento(error, 'Não foi possível desfazer a confirmação.');
+}
+
+async function jaConfirmou(idPessoa) {
+  const { data, error } = await banco.from('credenciamento').select('confirmado_em').eq('id', idPessoa).maybeSingle();
+  if (error) throw error;               // quem chamou tenta de novo em seguida
+  return Boolean(data && data.confirmado_em);
+}
+
+// { nome, cpf, nascimento, itens, evento, agencia, confirmado }, ou null
+async function lerCodigoDeConfirmacao(codigo) {
+  const { data, error } = await banco.rpc('ver_codigo_credenciamento', { codigo_lido: codigo });
+  if (error && error.code === '22P02') return null;      // não é um código
+  if (error) throw error;
+  return data;
+}
+
+async function confirmarCredenciamento(codigo) {
+  const { data, error } = await banco.rpc('confirmar_credenciamento', { codigo_lido: codigo });
+  if (error) throw error;
+  return data;
 }

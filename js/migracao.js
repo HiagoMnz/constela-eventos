@@ -207,4 +207,14 @@ function mostrarQuadroDeEnvio() {
   document.querySelector('.principal').prepend(quadro);
 }
 
-mostrarQuadroDeEnvio();
+/*
+  Os dados antigos são de antes das várias agências, então só o
+  dono do sistema os envia: na conta de outra agência, eles iriam
+  parar no lugar errado. Por isso esperamos saber quem entrou.
+*/
+function oferecerEnvio() {
+  if (SIMULANDO || (USUARIO.agencia_id && !USUARIO.dono)) return;
+  mostrarQuadroDeEnvio();
+}
+if (USUARIO) oferecerEnvio();
+else document.addEventListener('sessao-pronta', oferecerEnvio);

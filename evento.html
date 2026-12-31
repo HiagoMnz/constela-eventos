@@ -42,16 +42,20 @@
   <script src="js/vendor/supabase.js" defer></script>
   <script src="js/config.js" defer></script>
   <script src="js/demo.js" defer></script>
+  <script src="js/simulacao.js" defer></script>
   <script src="js/sessao.js" defer></script>
+  <script src="js/agencia.js" defer></script>
   <script src="js/comum.js" defer></script>
   <script src="js/dados.js" defer></script>
   <script src="js/estrutura-calculos.js" defer></script>
+  <script src="js/rooming-calculos.js" defer></script>
+  <script src="js/resumo-financeiro.js" defer></script>
   <script src="js/evento.js" defer></script>
 </head>
 <!-- pagina-protegida: o conteúdo só aparece depois do login (sessao.js) -->
 <body class="pagina-protegida">
 
-  <!-- HEADER: igual ao das outras páginas (comentários no index.html) -->
+  <!-- HEADER: igual ao das outras páginas (comentários no painel.html) -->
   <header class="cabecalho">
     <div class="cabecalho__esquerda">
       <button class="menu-botao" type="button"
@@ -65,12 +69,12 @@
 
       <nav id="menu-navegacao" class="menu" aria-label="Navegação rápida">
         <ul class="menu__lista">
-          <li><a href="index.html" class="menu__link">Página inicial</a></li>
+          <li><a href="painel.html" class="menu__link">Página inicial</a></li>
           <li><a href="pastas.html" class="menu__link">Eventos</a></li>
         </ul>
       </nav>
 
-      <a href="index.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
+      <a href="painel.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
         <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
         <span class="marca__textos" aria-hidden="true">
           <span class="marca__nome">Constela</span>
@@ -94,7 +98,7 @@
       <!-- Trilha: Página inicial > Pastas dos eventos > [código] -->
       <nav class="trilha" aria-label="Você está em">
         <ol>
-          <li><a href="index.html">Página inicial</a></li>
+          <li><a href="painel.html">Página inicial</a></li>
           <li><a href="pastas.html">Pastas dos eventos</a></li>
           <!-- O JS coloca o código do evento aqui -->
           <li aria-current="page" id="trilha-evento">Evento</li>
@@ -136,6 +140,11 @@
           Mesma ideia do menu hambúrguer: um botão com
           aria-expanded que abre/fecha uma lista.
         -->
+        <div class="evento-topo__acoes">
+        <button type="button" class="botao botao--secundario" id="botao-financeiro" hidden>
+          <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z"/></svg>
+          Resumo financeiro
+        </button>
         <div class="adicionar">
           <button type="button" class="botao" id="botao-adicionar"
                   aria-expanded="false" aria-controls="opcoes-adicionar">
@@ -152,6 +161,7 @@
             criar um tipo novo no futuro, mexemos só no JS).
           -->
           <ul class="adicionar__opcoes" id="opcoes-adicionar" hidden></ul>
+        </div>
         </div>
       </section>
 
@@ -177,7 +187,8 @@
 
   <!--
     ==========================================================
-    JANELA QUE PEDE O NOME (pasta nova ou estrutura nova)
+    JANELA QUE PEDE O NOME (pasta ou estrutura)
+    Na pasta, pede também o link do SharePoint ou Google Drive.
     Os textos daqui são trocados pelo JS (JANELAS_DE_NOME).
     <dialog> é a tag nativa do HTML para janelas (modais).
     O navegador já cuida de: escurecer o fundo, prender o
@@ -208,6 +219,15 @@
       <!-- O JS preenche com as pastas usadas no SharePoint -->
       <datalist id="sugestoes-pastas"></datalist>
 
+      <!-- Só para as pastas: o endereço de onde os arquivos estão -->
+      <div id="parte-link" hidden>
+        <label for="link-pasta" class="janela__rotulo">Link da pasta no SharePoint ou Google Drive</label>
+        <input type="text" id="link-pasta" class="janela__campo janela__campo--normal"
+               inputmode="url" maxlength="2000" autocomplete="off" placeholder="Cole o link aqui"
+               aria-describedby="dica-link">
+        <p class="janela__dica" id="dica-link">Os arquivos continuam lá: aqui fica só o atalho. Quem clicar precisa ter acesso à pasta.</p>
+      </div>
+
       <!-- Mensagem de erro (ex.: pasta repetida) -->
       <p class="janela__erro" id="erro-nome" aria-live="polite"></p>
 
@@ -218,6 +238,24 @@
         -->
         <button type="button" class="botao botao--secundario" id="cancelar-nome">Cancelar</button>
         <button type="submit" value="criar" class="botao" id="criar-nome">Criar pasta</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== JANELA: RESUMO FINANCEIRO (montada pelo JS) ===== -->
+  <dialog class="janela janela--previa" id="janela-financeiro" aria-labelledby="janela-financeiro-titulo">
+    <form method="dialog">
+      <h2 class="janela__titulo" id="janela-financeiro-titulo">Resumo financeiro</h2>
+      <p class="janela__dica">Só para a equipe: não sai em nenhum PDF ou Excel. Os totais já incluem as taxas.</p>
+      <!-- Só aparece quando o evento tem mais de uma estrutura -->
+      <fieldset class="grupo" id="financeiro-escolha" hidden>
+        <legend class="grupo__titulo">Quais estruturas entram na conta?</legend>
+        <p class="janela__dica">Marque só as que valem para o evento. Orçamentos alternativos não devem ser somados.</p>
+        <div class="bolinhas" id="financeiro-estruturas"></div>
+      </fieldset>
+      <div id="financeiro-conteudo"></div>
+      <div class="janela__acoes">
+        <button type="submit" value="fechar" class="botao botao--secundario">Fechar</button>
       </div>
     </form>
   </dialog>
