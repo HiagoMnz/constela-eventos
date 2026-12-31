@@ -12,6 +12,7 @@
      credenciamento-qrcode.js   → o QR Code que o participante lê
      credenciamento-importar.js → importar a planilha
      credenciamento-puxar.js    → puxar da hospedagem e da malha
+     credenciamento-exportar.js → prévia, PDF e Excel
    ============================================================ */
 
 let itens = [];              // [{ id, nome, opcao, quantidade }]
@@ -20,6 +21,9 @@ const SITUACOES_CHEGADA = { chegou: 'Chegou', falta: 'A chegar' };
 const SITUACOES_ITENS = { completo: 'Pegou tudo', falta: 'Falta pegar' };
 
 const SITUACOES_CONFIRMACAO = { confirmou: 'Confirmado', falta: 'Falta confirmar' };
+
+// "24/02" do horário gravado
+const diaDoHorario = (texto) => new Date(texto).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 
 const situacaoDaChegada = (p) => (p.chegou_em ? 'chegou' : 'falta');
 const situacaoDaConfirmacao = (p) => (p.confirmado_em ? 'confirmou' : 'falta');
@@ -39,12 +43,32 @@ function situacaoDosItens(p) {
   return nomesDosItens().every((nome) => pegou.has(nome)) ? 'completo' : 'falta';
 }
 
+/*
+  As opções dos filtros em que a pessoa entra. Quem pegou só a
+  camiseta M aparece em "Falta pegar", "Pegou: Camiseta M" e
+  "Falta: Crachá".
+*/
+const opcoesDeChegada = (p) => (p.chegou_em
+  ? [SITUACOES_CHEGADA.chegou, `Chegou em ${diaDoHorario(p.chegou_em)}`] : [SITUACOES_CHEGADA.falta]);
+const opcoesDeConfirmacao = (p) => (p.confirmado_em
+  ? [SITUACOES_CONFIRMACAO.confirmou, `Confirmado ${p.confirmado_manual ? 'pela equipe' : 'pelo participante'}`]
+  : [SITUACOES_CONFIRMACAO.falta]);
+
+function opcoesDeItens(p) {
+  if (itens.length === 0) return [];
+  const pegou = itensDaPessoa(p);
+  return [SITUACOES_ITENS[situacaoDosItens(p)],
+    ...pegou.map((item) => `Pegou: ${nomeDoItem(item)}`),
+    ...nomesDosItens().filter((nome) => !pegou.some((item) => item.nome === nome)).map((nome) => `Falta: ${nome}`)];
+}
+
+const previstosDaPessoa = (p) => itens.filter((item) => p.previstos.includes(item.id));
+
 // "14:32" se foi hoje; "24/02 14:32" se foi em outro dia
 function textoDoHorario(texto) {
   const quando = new Date(texto);
   const hora = quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  const dia = quando.toDateString() === new Date().toDateString() ? ''
-    : `${quando.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} `;
+  const dia = quando.toDateString() === new Date().toDateString() ? '' : `${diaDoHorario(texto)} `;
   return `${dia}${hora}`;
 }
 
@@ -75,11 +99,12 @@ const LISTA = {
     { chave: 'observacao', titulo: 'Observação', texto: (p) => p.observacao, opcional: true },
   ],
   filtros: [
-    { seletor: '#filtro-chegada', valor: situacaoDaChegada, rotulo: (chave) => SITUACOES_CHEGADA[chave] },
-    { seletor: '#filtro-itens', valor: situacaoDosItens, rotulo: (chave) => SITUACOES_ITENS[chave], opcional: true },
-    { seletor: '#filtro-confirmacao', valor: situacaoDaConfirmacao, rotulo: (chave) => SITUACOES_CONFIRMACAO[chave] },
+    { seletor: '#filtro-chegada', valor: opcoesDeChegada },
+    { seletor: '#filtro-itens', valor: opcoesDeItens, opcional: true },
+    { seletor: '#filtro-confirmacao', valor: opcoesDeConfirmacao },
     { seletor: '#filtro-grupo', valor: (p) => p.grupo, opcional: true },
     { seletor: '#filtro-tipo', valor: (p) => p.tipo, opcional: true },
+    { seletor: '#filtro-previsto', valor: (p) => previstosDaPessoa(p).map(nomeDoItem), opcional: true },
   ],
   // O CPF entra com e sem pontos: a busca acha dos dois jeitos
   busca: (p) => [p.nome, p.cpf, p.cpf.replace(/\D/g, '')].join(' '),

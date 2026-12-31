@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  CONSTELA EVENTOS — Lista de transfer de um evento
+  ------------------------------------------------------------
+  Aberta pelo botão "Lista de transfer" da Malha Aérea:
+      transfer.html?evento=<id do evento>&malha=<id do serviço>
+
+  As pessoas, os voos e os horários vêm da malha: aqui só se
+  escolhe em qual veículo cada um vai.
+    1. Quem está sem veículo aparece junto por horário do voo
+    2. Tipos de veículo do evento, com a quantidade de lugares
+    3. Veículos: que horas saem, motorista, ponto de encontro
+    4. Prévia, PDF e Excel da lista
+  ============================================================
+-->
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Constela Eventos — lista de transfer do evento.">
+  <title>Lista de transfer | Constela Eventos</title>
+
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css?v=4d9e6abe">
+
+  <!-- A ORDEM IMPORTA: cada script usa o que os de cima criaram -->
+  <script src="js/vendor/supabase.js?v=4d9e6abe" defer></script>
+  <script src="js/config.js?v=4d9e6abe" defer></script>
+  <script src="js/demo.js?v=4d9e6abe" defer></script>
+  <script src="js/simulacao.js?v=4d9e6abe" defer></script>
+  <script src="js/sessao.js?v=4d9e6abe" defer></script>
+  <script src="js/agencia.js?v=4d9e6abe" defer></script>
+  <script src="js/comum.js?v=4d9e6abe" defer></script>
+  <script src="js/dados.js?v=4d9e6abe" defer></script>
+  <script src="js/malha-comum.js?v=4d9e6abe" defer></script>
+  <script src="js/transfer.js?v=4d9e6abe" defer></script>
+  <script src="js/transfer-veiculos.js?v=4d9e6abe" defer></script>
+  <script src="js/pdf-comum.js?v=4d9e6abe" defer></script>
+  <script src="js/excel-comum.js?v=4d9e6abe" defer></script>
+  <script src="js/lista-exportar.js?v=4d9e6abe" defer></script>
+  <script src="js/transfer-exportar.js?v=4d9e6abe" defer></script>
+</head>
+<!-- pagina-protegida: o conteúdo só aparece depois do login (sessao.js) -->
+<body class="pagina-protegida">
+
+  <!-- HEADER: igual ao das outras páginas (comentários no painel.html) -->
+  <header class="cabecalho">
+    <div class="cabecalho__esquerda">
+      <button class="menu-botao" type="button"
+              aria-label="Abrir menu de navegação"
+              aria-expanded="false"
+              aria-controls="menu-navegacao">
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+        <span class="menu-botao__listra"></span>
+      </button>
+
+      <nav id="menu-navegacao" class="menu" aria-label="Navegação rápida">
+        <ul class="menu__lista">
+          <li><a href="painel.html" class="menu__link">Página inicial</a></li>
+          <li><a href="pastas.html" class="menu__link">Eventos</a></li>
+        </ul>
+      </nav>
+
+      <a href="painel.html" class="marca marca--negativa" aria-label="Constela Eventos — página inicial">
+        <img src="img/constela-icone-negativo.svg" alt="" class="marca__icone">
+        <span class="marca__textos" aria-hidden="true">
+          <span class="marca__nome">Constela</span>
+          <span class="marca__sub">Eventos</span>
+        </span>
+      </a>
+      <a href="mailto:eventos@constela.com.br" class="cabecalho__email">
+        eventos@constela.com.br
+      </a>
+    </div>
+
+    <div class="cabecalho__direita">
+      <!-- O nome de quem entrou é colocado pelo sessao.js -->
+      <span class="cabecalho__usuario"></span>
+    </div>
+  </header>
+
+  <main class="principal">
+    <div class="conteudo conteudo--largo">
+
+      <!-- Trilha: Página inicial › Pastas › 0190E › Malha Aérea › Transfer -->
+      <nav class="trilha" aria-label="Você está em">
+        <ol>
+          <li><a href="painel.html">Página inicial</a></li>
+          <li><a href="pastas.html">Pastas dos eventos</a></li>
+          <li><a href="pastas.html" id="trilha-evento">Evento</a></li>
+          <li><a href="pastas.html" id="trilha-malha">Malha Aérea</a></li>
+          <li aria-current="page">Lista de transfer</li>
+        </ol>
+      </nav>
+
+      <!-- O JS coloca o endereço certo (malha.html?...) -->
+      <a href="pastas.html" class="voltar" id="botao-voltar">
+        <svg class="voltar__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+          <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+        </svg>
+        Voltar para a Malha Aérea
+      </a>
+
+      <!-- ===== TOPO: evento e resumo ===== -->
+      <section class="evento-topo rooming-topo" id="transfer-topo" aria-labelledby="transfer-titulo">
+        <div>
+          <p class="evento-topo__codigo" id="transfer-evento">—</p>
+          <h1 class="pagina-titulo" id="transfer-titulo">Lista de transfer</h1>
+          <dl class="evento-topo__info">
+            <div><dt>Data do evento</dt><dd id="transfer-data">—</dd></div>
+            <div><dt id="transfer-rotulo-pessoas">Chegadas</dt><dd id="transfer-pessoas">—</dd></div>
+            <div><dt>Com veículo</dt><dd id="transfer-com">—</dd></div>
+            <div><dt>Sem veículo</dt><dd id="transfer-sem">—</dd></div>
+            <div><dt>Veículos</dt><dd id="transfer-veiculos">—</dd></div>
+          </dl>
+        </div>
+        <div class="rooming-topo__acoes">
+          <button type="button" class="botao botao--secundario" id="botao-tipos">
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M4 16c0 .88.39 1.67 1 2.22V20a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h8v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10zm3.5 1a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm9 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM18 11H6V6h12v5z"/>
+            </svg>
+            Tipos de veículo
+          </button>
+          <button type="button" class="botao botao--secundario" id="botao-previa" disabled>
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>
+            </svg>
+            Prévia
+          </button>
+          <button type="button" class="botao botao--secundario" id="botao-exportar" disabled>
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+            </svg>
+            Baixar PDF
+          </button>
+          <button type="button" class="botao botao--secundario" id="botao-excel" disabled>
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+            </svg>
+            Baixar Excel
+          </button>
+          <button type="button" class="botao" id="botao-veiculo">
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+            </svg>
+            Novo veículo
+          </button>
+        </div>
+      </section>
+
+      <!-- ===== A LISTA ===== -->
+      <section id="secao-transfer" aria-label="Pessoas e veículos">
+        <div class="malha-barra">
+          <fieldset class="alternador" id="sentidos">
+            <legend class="visualmente-oculto">Mostrar</legend>
+            <label class="alternador__opcao">
+              <input type="radio" name="sentido-lista" value="in" checked>
+              <span>Chegadas</span>
+            </label>
+            <label class="alternador__opcao">
+              <input type="radio" name="sentido-lista" value="out">
+              <span>Saídas</span>
+            </label>
+          </fieldset>
+          <div class="busca">
+            <label for="campo-busca" class="visualmente-oculto">Buscar pessoa, voo ou cidade</label>
+            <input type="search" id="campo-busca" class="busca__campo" placeholder="Buscar nome, voo ou cidade...">
+          </div>
+        </div>
+
+        <div class="filtros filtros--compactos" role="group" aria-label="Filtros">
+          <!-- Só para quem ainda está sem veículo -->
+          <div class="filtros__item">
+            <label for="juntar-janela" class="filtros__rotulo">Juntar voos de até</label>
+            <select id="juntar-janela" class="filtros__campo">
+              <option value="30">30 minutos</option>
+              <option value="60" selected>1 hora</option>
+              <option value="120">2 horas</option>
+              <option value="180">3 horas</option>
+            </select>
+          </div>
+          <div class="filtros__item">
+            <label for="juntar-hotel" class="filtros__rotulo">Hotéis</label>
+            <select id="juntar-hotel" class="filtros__campo">
+              <option value="">Juntos</option>
+              <option value="separar">Separados</option>
+            </select>
+          </div>
+          <div class="filtros__item">
+            <label for="filtro-veiculo" class="filtros__rotulo">Veículo</label>
+            <select id="filtro-veiculo" class="filtros__campo">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div class="filtros__item">
+            <label for="filtro-data" class="filtros__rotulo">Data</label>
+            <select id="filtro-data" class="filtros__campo">
+              <option value="">Todas</option>
+            </select>
+          </div>
+          <div class="filtros__item">
+            <label for="filtro-aeroporto" class="filtros__rotulo">Aeroporto</label>
+            <select id="filtro-aeroporto" class="filtros__campo">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div class="filtros__item">
+            <label for="filtro-hotel" class="filtros__rotulo">Hotel</label>
+            <select id="filtro-hotel" class="filtros__campo">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <button type="button" class="filtros__limpar" id="limpar-filtros" hidden>Limpar filtros</button>
+          <p class="filtros__contador" id="transfer-contador" role="status"></p>
+        </div>
+
+        <!-- Aparece quando há alguém marcado -->
+        <div class="transfer-marcados" id="transfer-marcados" hidden>
+          <strong id="marcados-total" role="status"></strong>
+          <label for="marcados-destino">Colocar em</label>
+          <select id="marcados-destino" class="filtros__campo"></select>
+          <button type="button" class="botao botao--pequeno" id="marcados-colocar">Colocar</button>
+          <button type="button" class="botao-texto" id="marcados-limpar">Desmarcar</button>
+        </div>
+
+        <div class="tabela-rolagem tabela-rolagem--alta" id="transfer-tabela">
+          <table class="tabela-malha tabela-transfer">
+            <caption class="visualmente-oculto">Pessoas da malha aérea e o veículo de cada uma</caption>
+            <thead id="transfer-cabecalho"></thead>
+            <tbody id="transfer-corpo"></tbody>
+          </table>
+        </div>
+        <p class="aviso-vazio" id="transfer-vazia" hidden></p>
+      </section>
+
+      <p class="aviso-vazio" id="transfer-erro" hidden></p>
+      <p class="aviso-vazio" id="transfer-nao-encontrada" hidden>
+        Lista de transfer não encontrada. <a href="pastas.html">Voltar para a lista de eventos</a>.
+      </p>
+    </div>
+  </main>
+
+
+  <!-- ===== JANELA — TIPOS DE VEÍCULO (transfer-veiculos.js) ===== -->
+  <dialog class="janela janela--larga" id="janela-tipos" aria-labelledby="janela-tipos-titulo">
+    <form method="dialog">
+      <h2 class="janela__titulo" id="janela-tipos-titulo">Tipos de veículo deste evento</h2>
+      <p class="janela__dica">
+        Em lugares, conte só os passageiros, sem o motorista. Para corrigir um nome ou os lugares, clique no campo.
+      </p>
+      <fieldset class="grupo grupo--sem-borda" id="tipos-campos">
+        <legend class="visualmente-oculto">Tipos de veículo</legend>
+        <ul class="opcoes__lista" id="lista-tipos"></ul>
+        <div class="opcoes__nova">
+          <input type="text" id="novo-tipo-nome" class="janela__campo janela__campo--normal" maxlength="30"
+                 autocomplete="off" aria-label="Novo tipo de veículo" placeholder="Ex.: Van">
+          <input type="number" id="novo-tipo-lugares" class="janela__campo janela__campo--normal transfer-lugares"
+                 min="1" max="999" inputmode="numeric" aria-label="Lugares do novo tipo" placeholder="Ex.: 15">
+          <button type="button" class="botao botao--secundario" id="adicionar-tipo">Adicionar</button>
+        </div>
+      </fieldset>
+      <p class="janela__erro" id="erro-tipos" role="alert"></p>
+      <div class="janela__acoes">
+        <button type="submit" value="fechar" class="botao">Pronto</button>
+      </div>
+    </form>
+  </dialog>
+
+
+  <!-- ===== JANELA — VEÍCULO (transfer-veiculos.js) ===== -->
+  <dialog class="janela janela--larga" id="janela-veiculo" aria-labelledby="janela-veiculo-titulo">
+    <form method="dialog" id="form-veiculo" novalidate>
+      <h2 class="janela__titulo" id="janela-veiculo-titulo">Novo veículo</h2>
+      <p class="janela__dica" id="veiculo-dica" hidden></p>
+      <div class="janela__grade">
+        <div>
+          <label for="v-tipo" class="janela__rotulo">Tipo de veículo</label>
+          <select id="v-tipo" name="tipo_id" class="janela__campo janela__campo--normal"></select>
+          <button type="button" class="botao-link" id="veiculo-tipos">Criar ou editar tipos</button>
+        </div>
+        <div>
+          <label for="v-nome" class="janela__rotulo">Nome <span class="janela__opcional">(opcional)</span></label>
+          <input id="v-nome" name="nome" class="janela__campo janela__campo--normal" autocomplete="off" type="text" maxlength="40" aria-describedby="dica-nome">
+          <p class="janela__dica" id="dica-nome">Em branco, o sistema numera: Van 1, Van 2...</p>
+        </div>
+        <div>
+          <label for="v-data" class="janela__rotulo">Data <span class="janela__opcional">(opcional)</span></label>
+          <input id="v-data" name="data" class="janela__campo janela__campo--normal" autocomplete="off" type="date">
+        </div>
+        <div>
+          <label for="v-horario" class="janela__rotulo">Horário de saída <span class="janela__opcional">(opcional)</span></label>
+          <input id="v-horario" name="horario" class="janela__campo janela__campo--normal" autocomplete="off" type="time">
+        </div>
+        <div class="janela__grade-cheia">
+          <label for="v-ponto" class="janela__rotulo">Ponto de encontro <span class="janela__opcional">(opcional)</span></label>
+          <input id="v-ponto" name="ponto_encontro" class="janela__campo janela__campo--normal" autocomplete="off" type="text" maxlength="120">
+        </div>
+        <div>
+          <label for="v-motorista" class="janela__rotulo">Motorista <span class="janela__opcional">(opcional)</span></label>
+          <input id="v-motorista" name="motorista" class="janela__campo janela__campo--normal" autocomplete="off" type="text" maxlength="80">
+        </div>
+        <div>
+          <label for="v-telefone" class="janela__rotulo">Telefone do motorista <span class="janela__opcional">(opcional)</span></label>
+          <input id="v-telefone" name="telefone" class="janela__campo janela__campo--normal" autocomplete="off" type="tel" maxlength="30">
+        </div>
+        <div>
+          <label for="v-placa" class="janela__rotulo">Placa <span class="janela__opcional">(opcional)</span></label>
+          <input id="v-placa" name="placa" class="janela__campo janela__campo--normal" autocomplete="off" type="text" maxlength="10">
+        </div>
+        <div>
+          <label for="v-observacao" class="janela__rotulo">Observação <span class="janela__opcional">(opcional)</span></label>
+          <input id="v-observacao" name="observacao" class="janela__campo janela__campo--normal" autocomplete="off" type="text" maxlength="300">
+        </div>
+      </div>
+      <p class="janela__erro" id="erro-veiculo" role="alert"></p>
+      <div class="janela__acoes">
+        <button type="button" class="botao botao--secundario" id="veiculo-cancelar">Cancelar</button>
+        <button type="submit" class="botao" id="veiculo-salvar">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+
+  <!-- ===== JANELA — PRÉVIA (lista-exportar.js) ===== -->
+  <dialog class="janela janela--previa" id="janela-previa" aria-labelledby="janela-previa-titulo">
+    <form method="dialog">
+      <div class="previa-topo">
+        <h2 class="janela__titulo" id="janela-previa-titulo">Prévia da lista de transfer</h2>
+      </div>
+      <div id="previa-conteudo"></div>
+      <div class="janela__acoes">
+        <button type="submit" value="fechar" class="botao botao--secundario">Fechar</button>
+        <button type="button" class="botao botao--secundario" id="previa-excel">Baixar Excel</button>
+        <button type="button" class="botao" id="previa-exportar">Baixar PDF</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="rodape">
+    <p>&copy; <span id="ano-atual">2026</span> Constela Eventos. Todos os direitos reservados.</p>
+  </footer>
+
+</body>
+</html>

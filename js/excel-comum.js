@@ -4,7 +4,7 @@
    É o "irmão" do pdf-comum.js: a mesma faixa com o logo, as
    mesmas cores e os mesmos textos, só que em células.
    Usado por rooming-excel.js, estrutura-excel.js, malha-excel.js
-   e vendas-exportar.js.
+   e lista-exportar.js.
 
    A diferença importante para o PDF: aqui datas e valores são
    datas e números DE VERDADE. Assim a pessoa pode somar,

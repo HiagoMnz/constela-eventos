@@ -19,9 +19,10 @@ Trabalho com logística de eventos e criei este projeto a partir de um problema 
 - **Importação de planilha**: o usuário copia as linhas do Excel, cola no site e vê o que será importado antes de confirmar.
 - **Estrutura do evento**: hospedagem, salas, A&B, equipamentos e outros serviços, com valores de cliente e de fornecedor, da proposta ao fechamento, e comparação entre as fases. Um evento pode ter várias, por exemplo um orçamento por hotel.
 - **Malha aérea**: chegadas e saídas dos hóspedes, e uma visão geral com as duas juntas, com hotel puxado da rooming list, tipos e grupos criados em cada evento, filtros, e prévia, PDF e Excel da lista filtrada.
+- **Lista de transfer**: feita com os voos da malha aérea, sem digitar de novo. Junta quem chega ou sai em horários próximos e define quem vai em cada veículo, com horário, motorista e ponto de encontro. Os tipos de veículo e os lugares são criados em cada evento, e o sistema avisa quando passa da lotação ou quando o horário não combina com o voo. Sai em prévia, PDF e Excel.
 - **Registro de contatos**: quem procurou a equipe em cada evento, com atendente, interesse e situação. Os tipos de participante são editáveis em cada evento. Quando a pessoa compra, um botão leva os dados para a lista de vendas.
 - **Lista de vendas**: produtos de cada evento com preço por idade, informações pedidas de cada participante definidas no produto, vários participantes por venda, pagamento dividido ou parcelado, e resumo por produto e por grupo. A lista filtrada sai em prévia, PDF e Excel.
-- **Credenciamento**: lista de quem está para chegar, digitada, puxada da Rooming List e da Malha Aérea do evento (por hotel ou lugar do voo) ou importada de uma planilha com uma ou várias abas. No dia, a equipe busca por nome ou CPF e marca a chegada e o que ela pegou. No lugar da assinatura, gera um QR Code: a pessoa lê no celular dela, sem login, confere os dados e dá o OK de que recebeu. A equipe também pode confirmar na mão, escrevendo o motivo. Os itens são criados em cada evento, e o estoque baixa sozinho. Vários balcões atendem ao mesmo tempo.
+- **Credenciamento**: lista de quem está para chegar, digitada, puxada da Rooming List e da Malha Aérea do evento (por hotel ou lugar do voo) ou importada de uma planilha com uma ou várias abas. No dia, a equipe busca por nome ou CPF e marca a chegada e o que ela pegou. No lugar da assinatura, gera um QR Code: a pessoa lê no celular dela, sem login, confere os dados e dá o OK de que recebeu. A equipe também pode confirmar na mão, escrevendo o motivo. Os itens são criados em cada evento, e o estoque baixa sozinho. A lista sai em prévia, PDF e Excel, conforme os filtros da tela. Vários balcões atendem ao mesmo tempo.
 - **Exportação em PDF e em Excel**, com a marca da agência. No Excel, datas e valores são editáveis e os totais são fórmulas.
 - **Planilha modelo** da rooming list para enviar ao cliente.
 - **Login com aprovação**: um administrador libera ou bloqueia cada pessoa da equipe.
@@ -40,6 +41,10 @@ Trabalho com logística de eventos e criei este projeto a partir de um problema 
 | Lista de vendas | Credenciamento |
 | --- | --- |
 | ![Lista de vendas com resumo e pagamentos](docs/telas/vendas.png) | ![Credenciamento com chegada e itens entregues](docs/telas/credenciamento.png) |
+
+| Lista de transfer |
+| --- |
+| ![Lista de transfer com passageiros por veículo](docs/telas/transfer.png) |
 
 ## Tecnologias
 
@@ -61,7 +66,7 @@ Trabalho com logística de eventos e criei este projeto a partir de um problema 
 **Com banco de dados e login de verdade:**
 
 1. Crie um projeto no [Supabase](https://supabase.com).
-2. No SQL Editor, rode os arquivos da pasta [`supabase`](supabase), nesta ordem: `esquema.sql`, `estrutura.sql`, `malha.sql`, `tipos-e-grupos.sql`, `agencias.sql`, `contatos-vendas.sql`, `participantes.sql`, `fotos.sql`, `credenciamento.sql`, `confirmacao.sql`, `recebimento.sql` e `links-das-pastas.sql`. (O `imagens.sql` é da primeira versão das fotos, quando elas ficavam no banco: em um banco novo, não precisa.) Para ter eventos fictícios de teste, rode também `exemplos.sql`.
+2. No SQL Editor, rode os arquivos da pasta [`supabase`](supabase), nesta ordem: `esquema.sql`, `estrutura.sql`, `malha.sql`, `tipos-e-grupos.sql`, `agencias.sql`, `contatos-vendas.sql`, `participantes.sql`, `fotos.sql`, `credenciamento.sql`, `confirmacao.sql`, `recebimento.sql`, `links-das-pastas.sql` e `transfer.sql`. (O `imagens.sql` é da primeira versão das fotos, quando elas ficavam no banco: em um banco novo, não precisa.) Para ter eventos fictícios de teste, rode também `exemplos.sql`.
 3. Em [`js/config.js`](js/config.js), coloque a URL e a chave **pública** do seu projeto. Nunca use a chave secreta.
 4. Abra `login.html` no navegador e crie uma conta. A primeira conta criada vira administradora.
 
@@ -80,7 +85,8 @@ Trabalho com logística de eventos e criei este projeto a partir de um problema 
 | `js/resumo-financeiro.js` | Resumo financeiro do evento e da hospedagem: markup, comissão e lucro |
 | `js/estrutura*.js` | Estrutura do evento: contas, tela, PDF e Excel |
 | `js/contatos.js`, `js/vendas.js` | Registro de contatos e lista de vendas |
-| `js/vendas-exportar.js` | Prévia, PDF e Excel da lista de vendas |
+| `js/lista-exportar.js` | Prévia, PDF e Excel da lista de vendas e do credenciamento |
+| `js/vendas-exportar.js`, `js/credenciamento-exportar.js` | O que sai em cada um deles |
 | `confirmar.html`, `js/confirmar.js` | A tela que a pessoa abre no celular para confirmar o credenciamento |
 | `js/credenciamento*.js` | Credenciamento: lista, itens e estoque, QR Code e importação |
 | `js/planilha-comum.js` | Leitura de planilhas (Excel, CSV e texto colado), datas e CPF |

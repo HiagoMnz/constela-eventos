@@ -388,7 +388,7 @@ async function excluirServico(servico) {
   }
 
   if (servico.tipo === 'malha') {
-    aviso += '\n\nTodas as chegadas e saídas cadastradas nela também serão apagadas.';
+    aviso += '\n\nTodas as chegadas e saídas cadastradas nela, e a lista de transfer, também serão apagadas.';
   }
 
   if (servico.tipo === 'contatos') {

@@ -3394,6 +3394,20 @@ button.fases__item--atual {
   margin-bottom: 16px;
 }
 
+/* Prévia, PDF e Excel, ao lado da busca */
+.malha-barra__exportar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.malha-barra__exportar .botao {
+  flex: 1 1 auto;
+  padding: 10px 16px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
 /* Sobre o fundo Linho da página, o alternador precisa ser branco */
 .malha-barra .alternador {
   background-color: var(--branco);
@@ -4278,6 +4292,104 @@ button.fases__item--atual {
 
 
 /* ------------------------------------------------------------
+   17C. LISTA DE TRANSFER (transfer.html)
+   A tabela é a mesma da malha.
+   ------------------------------------------------------------ */
+.tabela-transfer__titulo {
+  padding: 10px;
+  color: var(--linho);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Quadradinho, textos e botões do título de cada bloco */
+.tabela-transfer__bloco {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.tabela-transfer__textos {
+  flex: 1;
+}
+
+/* Os blocos de veículo têm um fio dourado do lado */
+.tabela-transfer__veiculo th {
+  background-color: var(--linho);
+  box-shadow: inset 4px 0 0 var(--estrela);
+}
+
+.tabela-transfer__marcar {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--noite);
+  cursor: pointer;
+}
+
+.tabela-transfer__pessoa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.tabela-transfer__escolha {
+  width: 190px;
+  padding: 5px 8px;
+  border: 1px solid #E2DCCD;
+  border-radius: 8px;
+  background-color: var(--branco);
+  color: var(--noite);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tabela-transfer__problema {
+  display: block;
+  margin-top: 2px;
+  color: var(--erro);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.tabela-transfer__lotado {
+  background-color: var(--erro);
+  color: var(--branco);
+}
+
+/* A barra de quem está marcado acompanha a rolagem da página */
+.transfer-marcados {
+  position: sticky;
+  top: 80px;                 /* logo abaixo do cabeçalho */
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  padding: 10px 16px;
+  background-color: #FBF0DC;
+  border: 2px solid var(--estrela);
+  border-radius: 12px;
+  color: var(--noite);
+}
+
+.transfer-marcados[hidden] {
+  display: none;
+}
+
+.transfer-marcados .filtros__campo {
+  padding: 7px 34px 7px 12px;
+}
+
+.opcoes__linha .transfer-lugares,
+.opcoes__nova .transfer-lugares {
+  flex: 0 0 92px;
+}
+
+
+/* ------------------------------------------------------------
    18. CELULAR: LISTAS EM CARTÕES E TUDO ALINHADO
    Fica no FIM do arquivo de propósito: com a mesma força, a
    regra que vem depois ganha da que vem antes.
@@ -4660,5 +4772,37 @@ button.fases__item--atual {
 
   .itens__campos > :first-child {
     grid-column: 1 / -1;
+  }
+
+  /* --- Lista de transfer --- */
+  .tabela-transfer__escolha {
+    width: 155px;
+    font-size: 16px;
+  }
+
+  #janela-tipos .opcoes__uso {
+    display: none;
+  }
+
+  .opcoes__linha .transfer-lugares,
+  .opcoes__nova .transfer-lugares {
+    flex-basis: 84px;
+  }
+
+  .tabela-malha.tabela-transfer tbody .tabela-malha__nome,
+  .tabela-malha.tabela-transfer thead th:first-child {
+    max-width: 170px;
+  }
+
+  /* O título do bloco fica parado e cabe na tela, sem rolar de lado */
+  .tabela-transfer__bloco {
+    position: sticky;
+    left: 10px;
+    width: calc(100vw - 60px);
+  }
+
+  .transfer-marcados .filtros__campo {
+    flex: 1 1 100%;
+    min-width: 0;
   }
 }

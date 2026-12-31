@@ -98,10 +98,6 @@ const LISTA = {
   montarTipos: () => [...areaParticipantes.children].forEach((bloco) => montarOpcoesDeTipo(campoDo(bloco, 'tipo'))),
   tiposEmUso: () => pessoas.flatMap((p) => p.participantes.map((pessoa) => pessoa.tipo)),
   topo: mostrarResumo,
-  // Sem nenhuma venda na tela, não há o que exportar
-  aoMostrar: (lista) => ['#botao-previa', '#botao-exportar', '#botao-excel'].forEach((seletor) => {
-    document.querySelector(seletor).disabled = lista.length === 0;
-  }),
 };
 
 

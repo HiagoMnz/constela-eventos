@@ -41,7 +41,7 @@ function demoData(dias) {
 function demoPassageiro(id, sentido, nome, grupo, tipo, voo, cidade, data, horario, extras = {}) {
   return {
     id, servico_id: 's3', sentido, nome, grupo, tipo, voo, cidade, data, horario,
-    hotel: '', companhia: voo && 'VIA EXEMPLO', aeroporto: 'GIG', transfer: null, observacao: '',
+    hotel: '', companhia: voo && 'VIA EXEMPLO', aeroporto: 'GIG', transfer: null, transfer_id: null, observacao: '',
     criado_em: new Date().toISOString(), atualizado_em: new Date().toISOString(), ...extras,
   };
 }
@@ -50,14 +50,14 @@ function demoMalha() {
   const [chegada, saida] = [demoData(14), demoData(17)];
   return [
     // Quem está na Rooming List recebe o hotel dela sozinho
-    demoPassageiro('p01', 'in', 'PESSOA EXEMPLO UM', 'VENDAS', 'Convidado', 'VX 1020', 'BSB', chegada, '08:40'),
-    demoPassageiro('p02', 'in', 'PESSOA EXEMPLO DOIS', 'VENDAS', 'Convidado', 'VX 1020', 'BSB', chegada, '08:40'),
-    demoPassageiro('p03', 'in', 'PESSOA EXEMPLO TRÊS', 'DIRETORIA', 'Palestrante', 'VX 3344', 'CGH', chegada, '11:15', { aeroporto: 'SDU', observacao: 'Recepção com placa' }),
+    demoPassageiro('p01', 'in', 'PESSOA EXEMPLO UM', 'VENDAS', 'Convidado', 'VX 1020', 'BSB', chegada, '08:40', { transfer_id: 'tv1' }),
+    demoPassageiro('p02', 'in', 'PESSOA EXEMPLO DOIS', 'VENDAS', 'Convidado', 'VX 1020', 'BSB', chegada, '08:40', { transfer_id: 'tv1' }),
+    demoPassageiro('p03', 'in', 'PESSOA EXEMPLO TRÊS', 'DIRETORIA', 'Palestrante', 'VX 3344', 'CGH', chegada, '11:15', { aeroporto: 'SDU', transfer_id: 'tv2', observacao: 'Recepção com placa' }),
     demoPassageiro('p04', 'in', 'PESSOA EXEMPLO QUATRO', 'RH', 'Convidado', 'VX 2718', 'REC', chegada, '14:05'),
     demoPassageiro('p05', 'in', 'PESSOA EXEMPLO CINCO', 'RH', 'Convidado', 'VX 2718', 'REC', chegada, '14:05'),
     demoPassageiro('p06', 'in', 'PESSOA EXEMPLO SETE', 'DIRETORIA', 'Palestrante', '', 'POA', null, null, { observacao: 'Aguardando a passagem' }),
-    demoPassageiro('p07', 'out', 'PESSOA EXEMPLO UM', 'VENDAS', 'Convidado', 'VX 1021', 'BSB', saida, '13:20', { transfer: '10:00' }),
-    demoPassageiro('p08', 'out', 'PESSOA EXEMPLO DOIS', 'VENDAS', 'Convidado', 'VX 1021', 'BSB', saida, '13:20', { transfer: '10:00' }),
+    demoPassageiro('p07', 'out', 'PESSOA EXEMPLO UM', 'VENDAS', 'Convidado', 'VX 1021', 'BSB', saida, '13:20', { transfer: '10:00', transfer_id: 'tv3' }),
+    demoPassageiro('p08', 'out', 'PESSOA EXEMPLO DOIS', 'VENDAS', 'Convidado', 'VX 1021', 'BSB', saida, '13:20', { transfer: '10:00', transfer_id: 'tv3' }),
     demoPassageiro('p09', 'out', 'PESSOA EXEMPLO TRÊS', 'DIRETORIA', 'Palestrante', 'VX 3345', 'CGH', saida, '16:45', { aeroporto: 'SDU', transfer: '14:15' }),
     demoPassageiro('p10', 'out', 'PESSOA EXEMPLO QUATRO', 'RH', 'Convidado', 'VX 2719', 'REC', saida, '18:10', { transfer: '15:00' }),
   ];
@@ -202,6 +202,19 @@ function demoDados() {
       { id: 's6', evento_id: 'e1', tipo: 'estrutura', nome: 'Hotel Exemplo' },
     ],
     malha_passageiros: demoMalha(),
+    // Lista de transfer. Quem ainda está sem veículo fica para o visitante montar
+    transfer_tipos: [
+      { id: 'tt1', servico_id: 's3', nome: 'Carro executivo', lugares: 3 },
+      { id: 'tt2', servico_id: 's3', nome: 'Van', lugares: 15 },
+    ],
+    transfer_veiculos: [
+      ['tv1', 'in', 'tt2', 'Van 1', 14, '09:20', 'Portão de desembarque'],
+      ['tv2', 'in', 'tt1', 'Carro 1', 14, '11:45', 'Portão de desembarque'],
+      ['tv3', 'out', 'tt2', 'Van 1', 17, '10:00', 'Hotel Exemplo'],
+    ].map(([id, sentido, tipo_id, nome, dias, horario, ponto_encontro]) => ({
+      id, servico_id: 's3', sentido, tipo_id, nome, data: demoData(dias), horario, ponto_encontro,
+      motorista: 'Motorista Exemplo', telefone: '(00) 00000-0000', placa: '', observacao: '',
+    })),
     evento_opcoes: ['VENDAS', 'RH', 'DIRETORIA'].map((nome) => ({ evento_id: 'e3', campo: 'grupo', nome }))
       .concat(['Convidado', 'Palestrante'].map((nome) => ({ evento_id: 'e3', campo: 'tipo', nome }))),
     estruturas: [
@@ -272,9 +285,9 @@ function demoDados() {
   };
   [['e1', -35], ['e2', -14], ['e4', 45], ['e5', 75], ['e6', 15]].forEach(([evento, dias]) => {
     const { agencia_id } = dados.eventos.find(({ id }) => id === evento);
-    const copia = JSON.parse(modelo.replace(/"(s|ct|cr|it|pr|v|p)(\d+)"/g, `"$1$2-${evento}"`).replaceAll('"e3"', `"${evento}"`));
+    const copia = JSON.parse(modelo.replace(/"(s|ct|cr|it|pr|tt|tv|v|p)(\d+)"/g, `"$1$2-${evento}"`).replaceAll('"e3"', `"${evento}"`));
     Object.entries(copia).forEach(([tabela, linhas]) => {
-      const viagem = ['malha_passageiros', 'roomings', 'estruturas'].includes(tabela);
+      const viagem = ['malha_passageiros', 'transfer_veiculos', 'roomings', 'estruturas'].includes(tabela);
       const prontas = viagem
         ? JSON.parse(JSON.stringify(linhas).replace(/"(\d{4}-\d{2}-\d{2})"/g, (_, data) => `"${andar(data, dias)}"`))
         : linhas;

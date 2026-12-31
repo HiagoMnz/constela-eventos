@@ -11,6 +11,7 @@
      7. Tipos e grupos de participantes
      8. Registro de contatos, Lista de vendas e produtos
      9. Credenciamento: chegadas, itens e entregas
+    10. Lista de transfer: tipos de veículo e veículos
 
    Antes os dados ficavam no localStorage (só no navegador).
    Agora ficam no banco: toda a equipe vê a mesma coisa.
@@ -582,11 +583,11 @@ function erroDaMalha(error, mensagem) {
   isso pedimos em partes, até vir uma parte vazia.
   range(1000, 1999) = "da linha 1000 até a 1999".
 */
-async function carregarMalha(idServico) {
+async function carregarMalha(idServico, colunas = COLUNAS_MALHA) {
   const linhas = [];
   for (;;) {
     const { data, error } = await banco.from('malha_passageiros')
-      .select(COLUNAS_MALHA).eq('servico_id', idServico).order('id')
+      .select(colunas).eq('servico_id', idServico).order('id')
       .range(linhas.length, linhas.length + 999);
     if (error) throw erroDaMalha(error, 'Não foi possível carregar a malha aérea.');
     if (data.length === 0) return linhas;
@@ -953,4 +954,103 @@ async function confirmarCredenciamento(codigo) {
   const { data, error } = await banco.rpc('confirmar_credenciamento', { codigo_lido: codigo });
   if (error) throw error;
   return data;
+}
+
+
+/* ------------------------------------------------------------
+   10. LISTA DE TRANSFER
+   Tabelas do supabase/transfer.sql:
+     transfer_tipos    → os tipos de veículo do evento, com os lugares
+     transfer_veiculos → cada veículo (uma viagem, num sentido)
+   Quem vai em cada um fica na coluna transfer_id da própria malha.
+   ------------------------------------------------------------ */
+const COLUNAS_VEICULO = 'id, sentido, tipo_id, nome, data, horario, ponto_encontro, '
+  + 'motorista, telefone, placa, observacao, atualizado_em';
+
+function erroDoTransfer(error, mensagem) {
+  // 42703 = falta uma coluna
+  if (faltaATabela(error) || error.code === '42703') {
+    return tratarErro(error, 'A lista de transfer ainda não foi criada no banco. Rode o arquivo supabase/transfer.sql no Supabase.');
+  }
+  return tratarErro(error, mensagem);
+}
+
+// Tudo de uma vez: { tipos, veiculos, passageiros }
+async function carregarTransfer(idServico) {
+  const [tipos, veiculos] = await Promise.all([
+    banco.from('transfer_tipos').select('id, nome, lugares').eq('servico_id', idServico).order('nome'),
+    banco.from('transfer_veiculos').select(COLUNAS_VEICULO).eq('servico_id', idServico).order('nome'),
+  ]);
+  const error = tipos.error || veiculos.error;
+  if (error) throw erroDoTransfer(error, 'Não foi possível carregar a lista de transfer.');
+  return {
+    tipos: tipos.data,
+    veiculos: veiculos.data.map((v) => ({ ...v, horario: v.horario && v.horario.slice(0, 5) })),
+    passageiros: await carregarMalha(idServico, `${COLUNAS_MALHA}, transfer_id`),
+  };
+}
+
+// Cria (id = null) ou altera um tipo de veículo
+async function salvarTipoDeVeiculo(idServico, id, dados) {
+  const pedido = id
+    ? banco.from('transfer_tipos').update(dados).eq('id', id)
+    : banco.from('transfer_tipos').insert({ ...dados, servico_id: idServico });
+  const { data, error } = await pedido.select('id');
+  if (error && error.code === '23505') throw tratarErro({}, 'Este tipo de veículo já está na lista.');
+  if (error) throw erroDoTransfer(error, 'Não foi possível salvar o tipo de veículo.');
+  if (data.length === 0) throw tratarErro({}, 'Este tipo não existe mais. Recarregue a página.');
+}
+
+async function excluirTipoDeVeiculo(id) {
+  const { error } = await banco.from('transfer_tipos').delete().eq('id', id);
+  if (error) {
+    throw erroDoTransfer(error, error.code === '23503'
+      ? 'Há veículos deste tipo, por isso ele não pode ser excluído.'
+      : 'Não foi possível excluir o tipo de veículo.');
+  }
+}
+
+/*
+  Cria (veiculo = null) ou altera um veículo, e devolve o id dele.
+  Como na malha, só altera se ninguém mexeu desde que o carregamos.
+*/
+async function salvarVeiculo(idServico, veiculo, dados) {
+  const pedido = veiculo
+    ? banco.from('transfer_veiculos')
+      .update({ ...dados, atualizado_em: new Date().toISOString(), atualizado_por: USUARIO.id })
+      .eq('id', veiculo.id).eq('atualizado_em', veiculo.atualizado_em)
+    : banco.from('transfer_veiculos').insert({ ...dados, servico_id: idServico });
+  const { data, error } = await pedido.select('id');
+  if (error) {
+    throw erroDoTransfer(error, error.code === '23503'
+      ? 'Este tipo de veículo não existe mais. Recarregue a página.'
+      : 'Não foi possível salvar o veículo.');
+  }
+  if (data.length === 0) {
+    throw tratarErro({}, 'Outra pessoa alterou ou excluiu este veículo. Recarregue a página para ver a versão atual.');
+  }
+  return data[0].id;
+}
+
+async function excluirVeiculo(id) {
+  const { error } = await banco.from('transfer_veiculos').delete().eq('id', id);
+  if (error) throw erroDoTransfer(error, 'Não foi possível excluir o veículo.');
+}
+
+/*
+  Coloca as pessoas num veículo (idVeiculo = null tira do atual).
+  Em partes de 100: os ids vão no endereço do pedido, que tem
+  tamanho máximo. Não mexe no "atualizado_em" da pessoa: quem está
+  com ela aberta na malha não perde o que digitou.
+*/
+async function colocarNoVeiculo(idsPassageiros, idVeiculo) {
+  for (let i = 0; i < idsPassageiros.length; i += 100) {
+    const { error } = await banco.from('malha_passageiros')
+      .update({ transfer_id: idVeiculo }).in('id', idsPassageiros.slice(i, i + 100));
+    if (error) {
+      throw erroDoTransfer(error, error.code === '23503'
+        ? 'Este veículo não existe mais. Recarregue a página.'
+        : 'Não foi possível colocar as pessoas no veículo.');
+    }
+  }
 }

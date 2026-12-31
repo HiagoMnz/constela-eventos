@@ -134,3 +134,29 @@ function desenharRodapesPdf(doc) {
     doc.text(`Página ${pagina} de ${total}`, largura - MARGEM_PDF, linha + 4, { align: 'right' });
   }
 }
+
+
+/* ------------------------------------------------------------
+   CARREGAR A BIBLIOTECA SÓ NA HORA
+   Para páginas que quase nunca geram PDF (o Credenciamento, usado
+   no celular): os 450 KB só são baixados no primeiro clique. Onde
+   a página já carrega a biblioteca, não faz nada.
+   ------------------------------------------------------------ */
+async function carregarJsPdf() {
+  // A segunda precisa da primeira, por isso uma de cada vez
+  if (!window.jspdf) await carregarScript('js/vendor/jspdf.umd.min.js');
+  if (!window.autoTable) await carregarScript('js/vendor/jspdf.plugin.autotable.min.js');
+}
+
+function carregarScript(endereco) {
+  return new Promise((pronto, falhou) => {
+    const script = document.createElement('script');
+    script.src = endereco;
+    script.onload = pronto;
+    script.onerror = () => {
+      script.remove();
+      falhou(new Error(`Não foi possível carregar ${endereco}.`));
+    };
+    document.head.appendChild(script);
+  });
+}

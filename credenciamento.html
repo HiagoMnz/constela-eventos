@@ -22,26 +22,28 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=356084e9">
+  <link rel="stylesheet" href="css/style.css?v=4d9e6abe">
 
   <!-- A ORDEM IMPORTA: cada script usa o que os de cima criaram -->
-  <script src="js/vendor/supabase.js?v=356084e9" defer></script>
-  <script src="js/config.js?v=356084e9" defer></script>
-  <script src="js/demo.js?v=356084e9" defer></script>
-  <script src="js/simulacao.js?v=356084e9" defer></script>
-  <script src="js/sessao.js?v=356084e9" defer></script>
-  <script src="js/agencia.js?v=356084e9" defer></script>
-  <script src="js/comum.js?v=356084e9" defer></script>
-  <script src="js/dados.js?v=356084e9" defer></script>
-  <script src="js/pdf-comum.js?v=356084e9" defer></script>
-  <script src="js/excel-comum.js?v=356084e9" defer></script>
-  <script src="js/planilha-comum.js?v=356084e9" defer></script>
-  <script src="js/credenciamento.js?v=356084e9" defer></script>
-  <script src="js/lista-evento.js?v=356084e9" defer></script>
-  <script src="js/credenciamento-itens.js?v=356084e9" defer></script>
-  <script src="js/credenciamento-qrcode.js?v=356084e9" defer></script>
-  <script src="js/credenciamento-importar.js?v=356084e9" defer></script>
-  <script src="js/credenciamento-puxar.js?v=356084e9" defer></script>
+  <script src="js/vendor/supabase.js?v=4d9e6abe" defer></script>
+  <script src="js/config.js?v=4d9e6abe" defer></script>
+  <script src="js/demo.js?v=4d9e6abe" defer></script>
+  <script src="js/simulacao.js?v=4d9e6abe" defer></script>
+  <script src="js/sessao.js?v=4d9e6abe" defer></script>
+  <script src="js/agencia.js?v=4d9e6abe" defer></script>
+  <script src="js/comum.js?v=4d9e6abe" defer></script>
+  <script src="js/dados.js?v=4d9e6abe" defer></script>
+  <script src="js/pdf-comum.js?v=4d9e6abe" defer></script>
+  <script src="js/excel-comum.js?v=4d9e6abe" defer></script>
+  <script src="js/planilha-comum.js?v=4d9e6abe" defer></script>
+  <script src="js/credenciamento.js?v=4d9e6abe" defer></script>
+  <script src="js/lista-evento.js?v=4d9e6abe" defer></script>
+  <script src="js/credenciamento-itens.js?v=4d9e6abe" defer></script>
+  <script src="js/lista-exportar.js?v=4d9e6abe" defer></script>
+  <script src="js/credenciamento-exportar.js?v=4d9e6abe" defer></script>
+  <script src="js/credenciamento-qrcode.js?v=4d9e6abe" defer></script>
+  <script src="js/credenciamento-importar.js?v=4d9e6abe" defer></script>
+  <script src="js/credenciamento-puxar.js?v=4d9e6abe" defer></script>
 </head>
 <!-- pagina-protegida: o conteúdo só aparece depois do login (sessao.js) -->
 <body class="pagina-protegida">
@@ -141,6 +143,27 @@
             <label for="campo-busca" class="visualmente-oculto">Buscar nome ou CPF</label>
             <input type="search" id="campo-busca" class="busca__campo" placeholder="Buscar nome ou CPF..." autocomplete="off">
           </div>
+          <!-- Saem com a lista da tela: busca, filtros e ordem -->
+          <div class="malha-barra__exportar">
+            <button type="button" class="botao botao--secundario" id="botao-previa" disabled>
+              <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>
+              </svg>
+              Prévia
+            </button>
+            <button type="button" class="botao botao--secundario" id="botao-exportar" disabled>
+              <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+              </svg>
+              Baixar PDF
+            </button>
+            <button type="button" class="botao botao--secundario" id="botao-excel" disabled>
+              <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+              </svg>
+              Baixar Excel
+            </button>
+          </div>
         </div>
 
         <div class="filtros filtros--compactos" role="group" aria-label="Filtros">
@@ -163,6 +186,10 @@
           <div class="filtros__item">
             <label for="filtro-tipo" class="filtros__rotulo">Tipo</label>
             <select id="filtro-tipo" class="filtros__campo"><option value="">Todos</option></select>
+          </div>
+          <div class="filtros__item">
+            <label for="filtro-previsto" class="filtros__rotulo">Tamanho previsto</label>
+            <select id="filtro-previsto" class="filtros__campo"><option value="">Todos</option></select>
           </div>
           <button type="button" class="filtros__limpar" id="limpar-filtros" hidden>Limpar filtros</button>
           <p class="filtros__contador" id="lista-contador" role="status"></p>
@@ -223,6 +250,23 @@
       <div class="janela__acoes">
         <button type="button" class="botao botao--secundario" id="cancelar-pessoa">Cancelar</button>
         <button type="submit" class="botao" id="salvar-pessoa">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== JANELA: PRÉVIA =====
+       A lista da tela, com os filtros, como sai no PDF e no Excel
+       (lista-exportar.js) -->
+  <dialog class="janela janela--previa" id="janela-previa" aria-labelledby="janela-previa-titulo">
+    <form method="dialog">
+      <div class="previa-topo">
+        <h2 class="janela__titulo" id="janela-previa-titulo">Prévia do credenciamento</h2>
+      </div>
+      <div id="previa-conteudo"></div>
+      <div class="janela__acoes">
+        <button type="submit" value="fechar" class="botao botao--secundario">Fechar</button>
+        <button type="button" class="botao botao--secundario" id="previa-excel">Baixar Excel</button>
+        <button type="button" class="botao" id="previa-exportar">Baixar PDF</button>
       </div>
     </form>
   </dialog>

@@ -13,13 +13,14 @@
      um, varios   → 'venda', 'vendas'
      colunas      → [{ chave, titulo, texto(p), ordem(p), classe }]
      filtros      → [{ seletor, valor(p), rotulo }]
+                    valor pode devolver uma lista: a pessoa aparece
+                    em cada uma dessas opções (ex.: os itens que pegou)
                     opcional: true = some da tela quando ninguém usa
                     (ex.: o grupo, que não existe em todo evento)
      busca(p)     → os textos em que a busca procura
      acoes(p)     → botões extras de cada linha
      montarTipos()→ refaz a escolha de tipo na janela aberta
      tiposEmUso() → os tipos que as pessoas da lista têm
-     aoMostrar(l) → avisa quais linhas passaram nos filtros
      conferir(d,p)→ devolve o que há de errado nos dados da
                     janela, ou '' (opcional)
      topo()       → preenche os números do topo
@@ -143,10 +144,9 @@ function montarFiltros() {
     const campo = document.querySelector(seletor);
     const escolhido = campo.value;
     const opcoes = new Map();
-    pessoas.forEach((p) => {
-      const texto = valor(p);
+    pessoas.forEach((p) => [valor(p)].flat().forEach((texto) => {
       if (texto && !opcoes.has(normalizarTexto(texto))) opcoes.set(normalizarTexto(texto), rotulo(texto));
-    });
+    }));
     while (campo.options.length > 1) campo.remove(1);      // mantém o "Todos"
     [...opcoes].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))
       .forEach(([chave, texto]) => campo.appendChild(new Option(texto, chave)));
@@ -165,7 +165,7 @@ function filtrar() {
   return pessoas.filter((p) => (!busca || normalizarTexto(LISTA.busca(p)).includes(busca))
     && LISTA.filtros.every(({ seletor, valor }) => {
       const escolhido = document.querySelector(seletor).value;
-      return !escolhido || normalizarTexto(valor(p)) === escolhido;
+      return !escolhido || [valor(p)].flat().some((texto) => normalizarTexto(texto) === escolhido);
     }));
 }
 
@@ -208,7 +208,9 @@ function mostrarLista() {
   vazio.hidden = lista.length > 0;
   vazio.textContent = pessoas.length > 0 ? 'Ninguém com esses filtros.' : LISTA.vazio;
   document.querySelector('#lista-tabela').hidden = lista.length === 0;
-  if (LISTA.aoMostrar) LISTA.aoMostrar(lista);
+  // Sem ninguém na tela, não há o que exportar
+  document.querySelectorAll('#botao-previa, #botao-exportar, #botao-excel')
+    .forEach((botao) => { botao.disabled = lista.length === 0; });
 }
 
 function criarLinhaDoResto(cabem, total, colunas) {

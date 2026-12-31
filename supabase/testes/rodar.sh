@@ -41,6 +41,9 @@ rodar testes/recebimento.sql
 rodar links-das-pastas.sql
 rodar links-das-pastas.sql  # rodar de novo não apaga nada
 rodar testes/links-das-pastas.sql
+rodar transfer.sql
+rodar transfer.sql          # rodar de novo não apaga nada
+rodar testes/transfer.sql
 rodar agencias.sql          # a conferência final aceita as tabelas novas
 rodar exemplos.sql
 for arquivo in esquema estrutura malha tipos-e-grupos; do

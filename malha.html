@@ -14,6 +14,7 @@
     3. Adicionar, editar e excluir passageiros
     4. Ver a "Prévia" e baixar o PDF ou o Excel da lista filtrada
     5. Criar os tipos e grupos de participantes do evento
+    6. Abrir a Lista de transfer (transfer.html), feita com estes voos
   ============================================================
 -->
 <html lang="pt-br">
@@ -29,28 +30,29 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=356084e9">
+  <link rel="stylesheet" href="css/style.css?v=4d9e6abe">
 
   <!-- A ORDEM IMPORTA: cada script usa o que os de cima criaram -->
-  <script src="js/vendor/supabase.js?v=356084e9" defer></script>
-  <script src="js/config.js?v=356084e9" defer></script>
-  <script src="js/demo.js?v=356084e9" defer></script>
-  <script src="js/simulacao.js?v=356084e9" defer></script>
-  <script src="js/sessao.js?v=356084e9" defer></script>
-  <script src="js/agencia.js?v=356084e9" defer></script>
-  <script src="js/comum.js?v=356084e9" defer></script>
-  <script src="js/dados.js?v=356084e9" defer></script>
-  <script src="js/vendor/jspdf.umd.min.js?v=356084e9" defer></script>
-  <script src="js/vendor/jspdf.plugin.autotable.min.js?v=356084e9" defer></script>
-  <script src="js/pdf-comum.js?v=356084e9" defer></script>
-  <script src="js/malha-geral.js?v=356084e9" defer></script>
-  <script src="js/malha.js?v=356084e9" defer></script>
-  <script src="js/malha-opcoes.js?v=356084e9" defer></script>
-  <script src="js/malha-lancar.js?v=356084e9" defer></script>
-  <script src="js/malha-previa.js?v=356084e9" defer></script>
-  <script src="js/malha-pdf.js?v=356084e9" defer></script>
-  <script src="js/excel-comum.js?v=356084e9" defer></script>
-  <script src="js/malha-excel.js?v=356084e9" defer></script>
+  <script src="js/vendor/supabase.js?v=4d9e6abe" defer></script>
+  <script src="js/config.js?v=4d9e6abe" defer></script>
+  <script src="js/demo.js?v=4d9e6abe" defer></script>
+  <script src="js/simulacao.js?v=4d9e6abe" defer></script>
+  <script src="js/sessao.js?v=4d9e6abe" defer></script>
+  <script src="js/agencia.js?v=4d9e6abe" defer></script>
+  <script src="js/comum.js?v=4d9e6abe" defer></script>
+  <script src="js/dados.js?v=4d9e6abe" defer></script>
+  <script src="js/vendor/jspdf.umd.min.js?v=4d9e6abe" defer></script>
+  <script src="js/vendor/jspdf.plugin.autotable.min.js?v=4d9e6abe" defer></script>
+  <script src="js/pdf-comum.js?v=4d9e6abe" defer></script>
+  <script src="js/malha-comum.js?v=4d9e6abe" defer></script>
+  <script src="js/malha-geral.js?v=4d9e6abe" defer></script>
+  <script src="js/malha.js?v=4d9e6abe" defer></script>
+  <script src="js/malha-opcoes.js?v=4d9e6abe" defer></script>
+  <script src="js/malha-lancar.js?v=4d9e6abe" defer></script>
+  <script src="js/malha-previa.js?v=4d9e6abe" defer></script>
+  <script src="js/malha-pdf.js?v=4d9e6abe" defer></script>
+  <script src="js/excel-comum.js?v=4d9e6abe" defer></script>
+  <script src="js/malha-excel.js?v=4d9e6abe" defer></script>
 </head>
 <!-- pagina-protegida: o conteúdo só aparece depois do login (sessao.js) -->
 <body class="pagina-protegida">
@@ -127,6 +129,13 @@
           </dl>
         </div>
         <div class="rooming-topo__acoes">
+          <!-- O JS coloca o endereço certo (transfer.html?evento=...&malha=...) -->
+          <a href="pastas.html" class="botao botao--secundario" id="botao-transfer">
+            <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M4 16c0 .88.39 1.67 1 2.22V20a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h8v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10zm3.5 1a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm9 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM18 11H6V6h12v5z"/>
+            </svg>
+            Lista de transfer
+          </a>
           <button type="button" class="botao botao--secundario" data-abrir-opcoes>
             <svg class="botao__icone" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
               <path d="M17.63 5.84C17.27 5.33 16.67 5 16 5L5 5.01C3.9 5.01 3 5.9 3 7v10c0 1.1.9 1.99 2 1.99L16 19c.67 0 1.27-.33 1.63-.84L22 12l-4.37-6.16z"/>

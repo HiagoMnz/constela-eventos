@@ -69,6 +69,7 @@ function comecarSimulacao() {
     servicos: [], roomings: [], estruturas: [], estrutura_imagens: [], malha_passageiros: [], evento_opcoes: [],
     produtos: [], contatos: [], vendas: [],
     credenciamento: [], credenciamento_itens: [], credenciamento_entregas: [],
+    transfer_tipos: [], transfer_veiculos: [],
   };
   inventados.eventos.forEach((linha) => criarTiposPadrao(inventados, linha));
   gravarSimulacao(inventados);
@@ -110,6 +111,7 @@ const NAO_REPETE = {
   estruturas: ['servico_id'],
   evento_opcoes: ['evento_id', 'campo', 'nome'],
   produtos: ['evento_id', 'nome'],
+  transfer_tipos: ['servico_id', 'nome'],
   credenciamento_itens: ['servico_id', 'nome', 'opcao'],
   credenciamento_entregas: ['pessoa_id', 'item_id'],
 };
@@ -117,6 +119,7 @@ const NAO_REPETE = {
 // O que o banco preenche quando a coluna não é enviada (o "default" do SQL)
 const PADROES = {
   servicos: { link: '' },
+  malha_passageiros: { transfer_id: null },
   credenciamento: { cpf: '', nascimento: null, grupo: '', tipo: '', observacao: '', previstos: [], pegou: [], chegou_em: null, confirmado_em: null, confirmado_manual: false, confirmado_motivo: '' },
 };
 
@@ -179,13 +182,18 @@ function apagarDependentes(dados, tabela, ids) {
   if (tabela === 'servicos') {
     const contatos = dados.contatos.filter((c) => ids.includes(c.servico_id)).map((c) => c.id);
     ['roomings', 'estruturas', 'estrutura_imagens', 'malha_passageiros', 'contatos', 'vendas',
-      'credenciamento', 'credenciamento_itens', 'credenciamento_entregas'].forEach((t) => {
+      'credenciamento', 'credenciamento_itens', 'credenciamento_entregas',
+      'transfer_tipos', 'transfer_veiculos'].forEach((t) => {
       dados[t] = dados[t].filter((linha) => !ids.includes(linha.servico_id));
     });
     apagarDependentes(dados, 'contatos', contatos);
   }
   if (tabela === 'credenciamento') {
     dados.credenciamento_entregas = dados.credenciamento_entregas.filter((e) => !ids.includes(e.pessoa_id));
+  }
+  // Apagar o veículo não apaga as pessoas: elas ficam sem veículo
+  if (tabela === 'transfer_veiculos') {
+    dados.malha_passageiros.filter((p) => ids.includes(p.transfer_id)).forEach((p) => { p.transfer_id = null; });
   }
   // Apagar o contato não apaga a venda: ela só perde a ligação
   if (tabela === 'contatos') {
@@ -342,6 +350,8 @@ class PedidoSimulado {
         // Mudou o que a pessoa confirmou? O OK é desfeito (confirmacao.sql)
         const mudou = ['nome', 'cpf', 'nascimento'].some((c) => c in this.valores && this.valores[c] !== linha[c]);
         if (tabela === 'credenciamento' && (mudou || this.valores.chegou_em === null)) linha.confirmado_em = null;
+        // Virou chegada (ou saída): sai do veículo (transfer.sql)
+        if (tabela === 'malha_passageiros' && this.valores.sentido && this.valores.sentido !== linha.sentido) linha.transfer_id = null;
         const antes = linha.confirmado_em;
         Object.assign(linha, this.valores);
         if (tabela === 'credenciamento') {
@@ -357,6 +367,8 @@ class PedidoSimulado {
       if (tabela === 'produtos' && alvo.some(emUso)) throw erroSimulado('23503', 'produto em uso');
       const jaEntregue = (item) => dados.credenciamento_entregas.some((e) => e.item_id === item.id);
       if (tabela === 'credenciamento_itens' && alvo.some(jaEntregue)) throw erroSimulado('23503', 'item em uso');
+      const temVeiculo = (tipo) => dados.transfer_veiculos.some((v) => v.tipo_id === tipo.id);
+      if (tabela === 'transfer_tipos' && alvo.some(temVeiculo)) throw erroSimulado('23503', 'tipo em uso');
       dados[tabela] = dados[tabela].filter((linha) => !alvo.includes(linha));
       if (tabela === 'credenciamento_entregas') alvo.forEach((linha) => anotarEntregaSimulada(dados, linha, false));
       apagarDependentes(dados, tabela, alvo.map((linha) => linha.id));
